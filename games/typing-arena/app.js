@@ -1,7 +1,8 @@
 import {Engine,deckFor,parseCustom,aggregate, VERSION} from './engine.mjs';
+import {importCsv,decodeCsv,csvText,asCustomText,encodeAssignment,decodeAssignment} from './csv.mjs';
 import {Online,configured} from './online.mjs';
 const $=id=>document.getElementById(id);
-const ids=["mode","level","duration","start","stop","timer","score","combo","wpm","accuracy","target","hint","card","cardLabel","cardTime","typing","gameMessage","roundStatus","replay","retry","result","resultStats","review","raceLanes","network","sound","volume","tts","onlineTag","connectionMessage","roomMessage","room","onlineSetup","teacher","members","ready","roomHint","codeText","rankList","period","metric","nickname","roomCode","create","join","leave","closeRoom","launch","groupSize","matchKind","copyRoom","lbScope","totalScore","bestWpm","totalWords","custom","customInfo","applyCustom","resetCustom","csv"];
+const ids=["mode","level","duration","start","stop","timer","score","combo","wpm","accuracy","target","hint","card","cardLabel","cardTime","typing","gameMessage","roundStatus","replay","retry","result","resultStats","review","raceLanes","network","sound","volume","tts","onlineTag","connectionMessage","roomMessage","room","onlineSetup","teacher","members","ready","roomHint","codeText","rankList","period","metric","nickname","roomCode","create","join","leave","closeRoom","launch","groupSize","matchKind","copyRoom","lbScope","totalScore","bestWpm","totalWords","custom","customInfo","applyCustom","resetCustom","csv","csvTools","csvFile","importCsv","csvTemplate","shareAssignment","exportAssignment","assignmentStatus","shareOutput","customDetails","leagueDuration","leagueStart","leagueStatus","leaguePeriod"];
 const el=Object.fromEntries(ids.map(id=>[id,$(id)]));
 const STORAGE="typing-arena-v1",MAX_HISTORY=1500;
 function load(){try{return JSON.parse(localStorage.getItem(STORAGE)||"{}")||{}}catch{return {}}}
@@ -12,7 +13,7 @@ el.nickname.value=saved.nickname;el.volume.value=saved.volume??.35;el.sound.text
 el.tts.checked=!!saved.tts;
 if(saved.settings){for(const k of ["mode","level","duration"])if([...el[k].options].some(o=>o.value===saved.settings[k]))el[k].value=saved.settings[k]}
 if(saved.customText){el.custom.value=saved.customText;try{custom=parseCustom(saved.customText);el.customInfo.textContent=custom.length+"件の課題"}catch{}}
-let online=null,engine=null,game=null,raf=0,audioCtx=null,lastProgress=0,progressBusy=false,roomRecords=[],roster={},raceProgress={},roundQueue=null,joined=false,ready=false,starting=false,ending=false,seenRounds=new Set(),onlineInit=null;
+let loadingAssignment=false,online=null,engine=null,game=null,raf=0,audioCtx=null,lastProgress=0,progressBusy=false,roomRecords=[],roster={},raceProgress={},roundQueue=null,joined=false,ready=false,starting=false,ending=false,seenRounds=new Set(),onlineInit=null,league=null,leagueFetching=false;
 const settings=()=>({mode:el.mode.value,level:el.level.value,duration:Number(el.duration.value),custom});
 function persistSettings(){saved.settings={mode:el.mode.value,level:el.level.value,duration:el.duration.value};save()}
 function msg(t,error=false){el.gameMessage.textContent=t;el.gameMessage.classList.toggle("error",error)}
@@ -34,7 +35,7 @@ function updateHud(now){const s=engine.snapshot(now);el.timer.textContent=Math.m
  const left=Math.max(0,1-(now-engine.cardStart)/(engine.cardDuration*1000));const belt=el.card.parentElement;const distance=Math.max(0,belt.clientWidth-el.card.offsetWidth-56);el.card.style.transform="translateX("+Math.round(distance*left)+"px)";el.cardTime.style.width=(100*left)+"%";
  if(game.online&&now>=engine.start&&now-lastProgress>=650&&!progressBusy){lastProgress=now;progressBusy=true;online.progress(game.id,game.group,s).catch(e=>onlineMsg("通信中： "+e.message)).finally(()=>progressBusy=false);raceProgress[online.uid]={...s,status:"playing"};renderLanes()}
 }
-function setLocked(lock){for(const k of ["mode","level","duration","custom","applyCustom","resetCustom","start"])el[k].disabled=lock;el.stop.disabled=!lock;el.retry.disabled=lock;el.replay.disabled=!lock;el.typing.disabled=!lock;el.launch.disabled=lock||starting}
+function setLocked(lock){for(const k of ["mode","level","duration","custom","applyCustom","resetCustom","start"])el[k].disabled=lock;el.stop.disabled=!lock;el.retry.disabled=lock;el.replay.disabled=!lock;el.typing.disabled=!lock;el.launch.disabled=lock||starting||leagueRunning();el.leagueStart.disabled=lock||starting||leagueRunning();syncAssignmentControls()}
 function countdownStart(cfg,startAt){
  if(game||ending)return;unlockAudio();game=cfg;lastProgress=0;el.result.hidden=true;el.roundStatus.textContent="COUNTDOWN";el.typing.value="";setLocked(true);el.typing.disabled=true;el.replay.disabled=true;el.cardLabel.textContent="READY";el.target.textContent="3 · 2 · 1";el.hint.textContent="準備してください";el.card.style.transform="translateX(0)";
  let last=null;
@@ -43,7 +44,7 @@ function countdownStart(cfg,startAt){
  count();
 }
 function launchSolo(){
- if(game||ending)return;
+ if(game||ending||loadingAssignment||joined)return;
  if(el.mode.value==="listen"&&!("speechSynthesis"in window)){msg("読み上げ機能を備えたブラウザで利用してください。",true);return}
  const s=settings();persistSettings();el.raceLanes.hidden=true;const cfg={...s,deck:deckFor(s.mode,s.level,custom),seed:crypto.getRandomValues(new Uint32Array(1))[0],online:false};countdownStart(cfg,Date.now()+3000);
 }
@@ -71,10 +72,25 @@ function updateLocal(){const s=aggregate(saved.records,"all")[0]||{points:0,best
 async function finish(aborted){
  if(!game||ending)return;ending=true;cancelAnimationFrame(raf);if(window.speechSynthesis)speechSynthesis.cancel();const cfg=game,previous=engine,now=cfg.online?online.now():Date.now();const stats=previous?.snapshot(now)||{score:0,wpm:0,accuracy:0,words:0,good:0,bad:0,seconds:.01,combo:0,maxCombo:0,missed:0};game=null;engine=null;el.roundStatus.textContent=aborted?"STOP":"FINISH";el.card.style.transform="none";el.cardLabel.textContent=aborted?"STOPPED":"RACE COMPLETE";el.target.textContent=aborted?"Try again!":"Great work!";el.hint.textContent="WPM "+stats.wpm+" · SCORE "+stats.score;el.typing.value="";setLocked(false);el.retry.disabled=joined;el.start.disabled=joined;resultRender(stats,previous?.review||[],aborted);if(!aborted){tone("finish");saved.records.push({...stats,timestamp:Date.now(),id:saved.localId,name:saved.nickname});saved.records=saved.records.slice(-MAX_HISTORY);save();updateLocal();renderRanks();if(cfg.online){try{await online.finish(cfg.id,cfg.group,stats,saved.nickname);onlineMsg("対戦成績を記録しました。次の対戦は再度「準備OK」。")}catch(e){onlineMsg("対戦成績の送信に失敗しました（端末には保存済み）："+e.message)}}}
  if(cfg.online&&joined){ready=false;renderReady();if(aborted)onlineMsg("対戦から離脱しました。次のレースに参加できます。")}
- ending=false;msg(aborted?"プレイを中断しました。":"お疲れさまでした！");
+ ending=false;syncAssignmentControls();msg(aborted?"プレイを中断しました。":"お疲れさまでした！");
 }
+function rankRows(){const rows=joined?roomRecords:saved.records;if(joined&&el.period.value==="league"&&league){const ids=new Set(league.rounds.map(r=>r.id));return rows.filter(r=>ids.has(r.round))}return rows}
+function leagueRunning(){return Boolean(joined&&league&&league.endAt>(online?.now()||Date.now()))}
+function handleLeague(value){const old=league?.id;league=value;if(!league){el.leaguePeriod.disabled=true;el.leaguePeriod.hidden=true;if(el.period.value==="league")el.period.value="all";el.leagueStatus.hidden=true;renderReady();renderRanks();return}el.leaguePeriod.hidden=false;el.leaguePeriod.disabled=false;if(league.id!==old)el.period.value="league";renderRanks();renderReady();tickLeague()}
+async function tickLeague(){
+ if(!joined||!league||!online)return;
+ const now=online.now(),remaining=Math.max(0,league.endAt-Math.max(now,league.startAt)),all=league.rounds,idx=all.findIndex(r=>r.startAt+r.duration*1000>now);
+ const time=Math.ceil(remaining/1000),mm=Math.floor(time/60),ss=String(time%60).padStart(2,"0");
+ el.leagueStatus.hidden=false;el.leagueStatus.textContent=idx<0?"🏆 大会終了 · 今回の大会ランキング":("🏆 第 "+(idx+1)+"/"+all.length+" ラウンド · 大会残り "+mm+":"+ss);
+ renderReady();
+ if(idx<0||online.owner||game||ending||leagueFetching)return;
+ const r=all[idx];if(seenRounds.has(r.id)||now<r.startAt-10000)return;
+ if(now>r.startAt+1200){seenRounds.add(r.id);return}
+ leagueFetching=true;try{const meta=await online.roundMeta(r.id);if(meta&&joined&&league?.rounds.some(v=>v.id===r.id)&&!game&&!ending)handleRound(r.id,meta)}catch(e){onlineMsg("大会データを取得できませんでした："+e.message)}finally{leagueFetching=false}
+}
+setInterval(tickLeague,250);
 function renderRanks(){
- const data=joined?roomRecords:saved.records,metric=el.metric.value;
+ const data=rankRows(),metric=el.metric.value;
  const rows=aggregate(data,el.period.value).sort((a,b)=>b[metric]-a[metric]||b.points-a.points||a.name.localeCompare(b.name));el.rankList.replaceChildren();el.lbScope.textContent=joined?"クラス内":"この端末";
  if(!rows.length){const p=document.createElement("p");p.className="muted";p.textContent="まだ記録がありません。";el.rankList.append(p);return}
  rows.forEach((v,i)=>{const d=document.createElement("div"),rank=document.createElement("div"),name=document.createElement("div"),small=document.createElement("small"),strong=document.createElement("strong");d.className="rank";rank.className="rank-n";rank.textContent=String(i+1).padStart(2,"0");name.className="rank-name";name.textContent=v.name;small.textContent=v.games+"回 · "+v.best+" WPM · "+v.accuracy+"%";name.append(small);strong.textContent=metric==="accuracy"?v.accuracy+"%":Number(v[metric]).toLocaleString();d.append(rank,name,strong);el.rankList.append(d)})
@@ -85,9 +101,9 @@ function renderLanes(){
  for(const [id] of participants){const v=raceProgress[id]||{score:0};const lane=document.createElement("div"),name=document.createElement("span"),bar=document.createElement("div"),fill=document.createElement("div"),points=document.createElement("span");lane.className="lane"+(id===online.uid?" self":"");name.textContent=(roster[id]?.name||"Player")+(id===online.uid?" (自分)":"");bar.className="race-bar";fill.className="race-fill";fill.style.width=Math.min(100,v.score/max*100)+"%";bar.append(fill);points.textContent=v.status==="finished"?"🏁 "+v.score:v.score;lane.append(name,bar,points);el.raceLanes.append(lane)}
 }
 function renderMembers(){el.members.replaceChildren();for(const [id,m] of Object.entries(roster)){if(!m.online&&!m.teacher)continue;const span=document.createElement("span");span.className="member"+(m.ready?" ready":"");span.textContent=(m.teacher?"教員 ":"")+(m.ready?"✓ ":"")+m.name;el.members.append(span)}const n=Object.values(roster).filter(m=>m.ready&&m.online&&!m.teacher).length;el.roomHint.textContent="準備OK："+n+"人 / "+Object.values(roster).filter(m=>m.online&&!m.teacher).length+"人"}
-function renderReady(){el.ready.textContent=ready?"準備を解除":"準備OK";el.ready.disabled=!joined||online.owner||!!game||ending;el.launch.disabled=starting||!!game;}
-function showRoom(){joined=true;ready=false;el.onlineSetup.hidden=true;el.room.hidden=false;el.teacher.hidden=!online.owner;el.ready.hidden=online.owner;el.codeText.textContent=online.code;el.onlineTag.textContent="CONNECTED";el.network.textContent="クラスルーム";el.start.disabled=true;el.retry.disabled=true;renderReady();renderMembers();renderRanks();onlineMsg(online.owner?"参加者にルームコードを共有してください。":"「準備OK」を押して待ってください。")}
-function resetRoomUI(){joined=false;ready=false;roster={};roomRecords=[];raceProgress={};roundQueue=null;el.onlineSetup.hidden=false;el.room.hidden=true;el.onlineTag.textContent=configured?"READY":"OFFLINE";el.network.textContent="個人プレイ";el.start.disabled=!!game;el.retry.disabled=!!game;el.raceLanes.hidden=true;renderRanks()}
+function renderReady(){el.ready.textContent=ready?"準備を解除":"準備OK";el.ready.disabled=!joined||online.owner||!!game||ending||leagueRunning();el.launch.disabled=starting||!!game||leagueRunning();el.leagueStart.disabled=starting||!!game||leagueRunning();}
+function showRoom(){joined=true;ready=false;el.onlineSetup.hidden=true;el.room.hidden=false;el.teacher.hidden=!online.owner;el.ready.hidden=online.owner;el.codeText.textContent=online.code;el.onlineTag.textContent="CONNECTED";el.network.textContent="クラスルーム";el.start.disabled=true;el.retry.disabled=true;renderReady();renderMembers();renderRanks();syncAssignmentControls();tickLeague();onlineMsg(online.owner?"参加者にルームコードを共有してください。":"「準備OK」を押して待ってください。")}
+function resetRoomUI(){joined=false;ready=false;league=null;el.leaguePeriod.disabled=true;el.leaguePeriod.hidden=true;el.leagueStatus.hidden=true;if(el.period.value==="league")el.period.value="all";roster={};roomRecords=[];raceProgress={};roundQueue=null;el.onlineSetup.hidden=false;el.room.hidden=true;el.onlineTag.textContent=configured?"READY":"OFFLINE";el.network.textContent="個人プレイ";el.start.disabled=!!game;el.retry.disabled=!!game;el.raceLanes.hidden=true;renderRanks();syncAssignmentControls()}
 function handleRound(id,meta){
  if(!joined||seenRounds.has(id))return;seenRounds.add(id);if(!meta?.assignments)return;if(meta.startAt+meta.duration*1000<=online.now())return;
  const group=meta.assignments[online.uid];if(group===undefined){if(online.owner){onlineMsg("対戦開始： "+Object.keys(meta.assignments).length+"人。成績は順次ランキングに表示します。");}else onlineMsg("準備済みの生徒が対戦中です。次回をお待ちください。");return}
@@ -95,20 +111,38 @@ function handleRound(id,meta){
 }
 const demoLoopback=location.hostname==="127.0.0.1"&&new URLSearchParams(location.search).get("emulator")==="1";
 async function getOnline(){
- if(onlineInit)return onlineInit;onlineInit=(async()=>{if(!configured&&!demoLoopback)throw Error("クラス対戦はFirebase初期設定後に利用できます。個人練習・端末内ランキングは利用可能です。");online=new Online({emulator:demoLoopback,connection:state=>{el.network.textContent=state?(joined?"クラスルーム":"接続可能"):"通信待機";el.onlineTag.textContent=state?"READY":"OFFLINE"},error:e=>onlineMsg(e.message||String(e)),members:m=>{roster=m;renderMembers();if(online?.uid&&m[online.uid]){ready=!!m[online.uid].ready;renderReady()}renderLanes()},meta:m=>{el.closeRoom.disabled=!m.open;if(!m.open)onlineMsg("新規参加は締め切りました。")},records:r=>{roomRecords=r;renderRanks()},round:handleRound,closed:()=>{if(joined){if(game)finish(true);resetRoomUI();el.connectionMessage.textContent="ルームが削除されました。"}}});await online.init();return online})().catch(e=>{onlineInit=null;throw e});return onlineInit
+ if(onlineInit)return onlineInit;onlineInit=(async()=>{if(!configured&&!demoLoopback)throw Error("クラス対戦はFirebase初期設定後に利用できます。個人練習・端末内ランキングは利用可能です。");online=new Online({emulator:demoLoopback,connection:state=>{el.network.textContent=state?(joined?"クラスルーム":"接続可能"):"通信待機";el.onlineTag.textContent=state?"READY":"OFFLINE"},error:e=>onlineMsg(e.message||String(e)),members:m=>{roster=m;renderMembers();if(online?.uid&&m[online.uid]){ready=!!m[online.uid].ready;renderReady()}renderLanes()},meta:m=>{el.closeRoom.disabled=!m.open;if(!m.open)onlineMsg("新規参加は締め切りました。")},records:r=>{roomRecords=r;renderRanks()},league:handleLeague,round:handleRound,closed:()=>{if(joined){if(game)finish(true);resetRoomUI();el.connectionMessage.textContent="ルームが削除されました。"}}});await online.init();return online})().catch(e=>{onlineInit=null;throw e});return onlineInit
 }
 function cleanName(){const s=el.nickname.value.trim().slice(0,18);saved.nickname=s||nameDefault;el.nickname.value=saved.nickname;save();return saved.nickname}
 async function connectAction(create){if(game||ending)return;el.create.disabled=el.join.disabled=true;try{unlockAudio();const client=await getOnline();const name=cleanName();if(create)await client.create(name);else await client.join(el.roomCode.value,name);showRoom();save()}catch(e){onlineMsg(e.message||"接続できませんでした。")}finally{el.create.disabled=el.join.disabled=false}}
 el.start.onclick=launchSolo;el.stop.onclick=()=>finish(true);el.retry.onclick=launchSolo;el.sound.onclick=()=>{soundOn=!soundOn;saved.sound=soundOn;el.sound.textContent=soundOn?"🔊 効果音":"🔇 効果音";el.sound.setAttribute("aria-pressed",String(soundOn));if(soundOn)tone("card");save()};el.volume.oninput=()=>{saved.volume=Number(el.volume.value);save()};el.tts.onchange=()=>{saved.tts=el.tts.checked;save()};$("previewVoice").onclick=()=>speak("Let's practice English together.");el.replay.onclick=()=>{if(engine)speak(engine.card[0])};
 for(const k of ["mode","level","duration"]){el[k].onchange=()=>{persistSettings();if(k==="duration")el.timer.textContent=Number(el.duration.value).toFixed(1);if(el.mode.value==="listen")el.tts.checked=true}}
-el.applyCustom.onclick=()=>{try{const rows=parseCustom(el.custom.value);if(!rows.length)throw Error("1行以上の課題を入力してください。");custom=rows;saved.customText=el.custom.value;save();el.customInfo.textContent=rows.length+"件の課題を適用しました。"}catch(e){el.customInfo.textContent=e.message}};el.resetCustom.onclick=()=>{custom=[];saved.customText="";el.custom.value="";el.customInfo.textContent="標準課題に戻しました。";save()};
+function clearSharedUrl(){if(location.hash.startsWith("#assignment="))history.replaceState(null,"",location.pathname+location.search);el.shareOutput.hidden=true}
+function syncAssignmentControls(){const student=joined&&!online?.owner,lock=!!game||ending||loadingAssignment;el.csvTools.hidden=student;el.assignmentStatus.hidden=student;el.customDetails.hidden=student;el.importCsv.disabled=lock||student;el.csvTemplate.disabled=lock||student;el.shareAssignment.disabled=lock||student||!custom.length;el.exportAssignment.disabled=lock||student||!custom.length;if(student)el.shareOutput.hidden=true;}
+function installRows(rows,description,persist=true){
+ custom=rows;el.custom.value=asCustomText(rows);el.customDetails.open=true;el.customInfo.textContent=rows.length+"件の課題を適用しました。";el.assignmentStatus.textContent=description;el.shareOutput.hidden=true;
+ if(persist){clearSharedUrl();saved.customText=el.custom.value;save()}syncAssignmentControls()
+}
+function downloadCsv(rows,name){const blob=new Blob([csvText(rows)],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+el.applyCustom.onclick=()=>{try{const rows=parseCustom(el.custom.value);if(!rows.length)throw Error("1行以上の課題を入力してください。");installRows(rows,"オリジナル課題 "+rows.length+"件を使用中。")}catch(e){el.customInfo.textContent=e.message}};
+el.resetCustom.onclick=()=>{custom=[];saved.customText="";el.custom.value="";el.customInfo.textContent="標準課題に戻しました。";el.assignmentStatus.textContent="標準課題を使用中。";clearSharedUrl();save();syncAssignmentControls()};
+el.importCsv.onclick=()=>el.csvFile.click();
+el.csvFile.onchange=async()=>{const file=el.csvFile.files[0];if(!file)return;el.csvFile.value="";el.importCsv.disabled=true;try{if(file.size>256*1024)throw Error("CSVファイルは256KBまでです。");const rows=importCsv(decodeCsv(await file.arrayBuffer()));if(game||ending||joined&&!online?.owner)throw Error("ゲーム終了後、教員画面で読み込んでください。");installRows(rows,"CSV："+file.name+" ／ "+rows.length+"件を読み込みました。")}catch(e){el.assignmentStatus.textContent="読み込みエラー："+e.message+"（現在の課題は変更していません）"}finally{syncAssignmentControls()}};
+el.csvTemplate.onclick=()=>downloadCsv([["library","図書館"],["Where is the station?","駅はどこですか。"],['He said, "Hello."',"彼は「こんにちは」と言った。"]],"Typing Arena 課題ひな形.csv");
+el.exportAssignment.onclick=()=>{if(custom.length)downloadCsv(custom,"Typing Arena 課題.csv")};
+el.shareAssignment.onclick=async()=>{try{if(!custom.length)return;const token=await encodeAssignment(settings(),custom);const url=new URL(location.pathname,location.origin);url.hash="assignment="+token;const link=url.href;if(link.length>8000){el.assignmentStatus.textContent="URLが長すぎるため「課題CSVを保存」で配布してください。";return}el.shareOutput.hidden=false;el.shareOutput.value=link;try{await navigator.clipboard.writeText(link);el.assignmentStatus.textContent="課題URLをコピーしました。生徒が開くと問題と設定が読み込まれます。"}catch{el.shareOutput.focus();el.shareOutput.select();el.assignmentStatus.textContent="下のURLをコピーして生徒に配布してください。"}}catch(e){el.assignmentStatus.textContent="課題URLの作成エラー："+e.message}};
+async function loadSharedAssignment(){
+ if(!location.hash.startsWith("#assignment="))return;loadingAssignment=true;el.start.disabled=true;syncAssignmentControls();
+ try{const data=await decodeAssignment(location.hash.slice(12));el.mode.value=data.mode;el.level.value=data.level;el.duration.value=String(data.duration);el.timer.textContent=Number(data.duration).toFixed(1);if(data.mode==="listen")el.tts.checked=true;installRows(data.rows,"共有課題 "+data.rows.length+"件を読み込みました。個人プレイを開始できます。",false)}catch(e){el.assignmentStatus.textContent="共有課題の読み込みエラー："+e.message}finally{loadingAssignment=false;el.start.disabled=joined||!!game;syncAssignmentControls()}
+}
 el.create.onclick=()=>connectAction(true);el.join.onclick=()=>connectAction(false);el.ready.onclick=async()=>{try{unlockAudio();await online.setReady(!ready);onlineMsg(ready?"準備OK！開始を待っています。":"準備を解除しました。")}catch(e){onlineMsg(e.message)}};
 el.launch.onclick=async()=>{starting=true;renderReady();try{await online.begin(settings(),Number(el.groupSize.value),el.matchKind.value)}catch(e){onlineMsg(e.message)}finally{starting=false;renderReady()}};
+el.leagueStart.onclick=async()=>{starting=true;renderReady();try{await online.beginLeague(settings(),Number(el.groupSize.value),Number(el.leagueDuration.value));onlineMsg("大会を開始しました。生徒はラウンドごとに自動でマッチングされます。")}catch(e){onlineMsg(e.message)}finally{starting=false;renderReady()}};
 el.leave.onclick=async()=>{if(game)await finish(true);await online.leave();resetRoomUI();onlineMsg("ルームから退出しました。")};
 el.copyRoom.onclick=async()=>{try{await navigator.clipboard.writeText(online.code);onlineMsg("ルームコードをコピーしました。")}catch{onlineMsg("表示されているルームコードを共有してください。")}};
 el.closeRoom.onclick=async()=>{try{await online.close();onlineMsg("新規参加を締め切りました。")}catch(e){onlineMsg(e.message)}};
 const del=document.createElement("button");del.className="subtle full";del.textContent="ルームと成績を削除";del.onclick=async()=>{if(!confirm("このルームと全成績を削除しますか？ 元に戻せません。"))return;try{await online.deleteRoom();resetRoomUI();onlineMsg("ルームを削除しました。")}catch(e){onlineMsg(e.message)}};el.teacher.append(del);
 el.period.onchange=el.metric.onchange=renderRanks;
-el.csv.onclick=()=>{const data=joined?roomRecords:saved.records,rows=aggregate(data,el.period.value);const esc=v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"';const csv="\uFEFF"+"nickname,points,correct_words,best_wpm,accuracy,games\r\n"+rows.map(r=>[r.name,r.points,r.words,r.best,r.accuracy,r.games].map(esc).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="Typing-Arena 成績.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+el.csv.onclick=()=>{const data=rankRows(),rows=aggregate(data,el.period.value);const esc=v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")+'"';const csv="\uFEFF"+"nickname,points,correct_words,best_wpm,accuracy,games\r\n"+rows.map(r=>[r.name,r.points,r.words,r.best,r.accuracy,r.games].map(esc).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="Typing-Arena 成績.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 el.connectionMessage.textContent=configured?"ルームを作成するか、コードで参加してください。":"オンライン対戦にはFirebase設定が必要です。個人練習はすぐ使えます。";
-el.timer.textContent=Number(el.duration.value).toFixed(1);updateLocal();renderRanks();
+el.timer.textContent=Number(el.duration.value).toFixed(1);updateLocal();renderRanks();syncAssignmentControls();if(custom.length)el.assignmentStatus.textContent="登録済み課題 "+custom.length+"件を使用中。";loadSharedAssignment();

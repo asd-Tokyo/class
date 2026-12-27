@@ -44,7 +44,7 @@
           "$rid": {
             "meta": {
               ".write": "auth != null && root.child('rooms/'+$code+'/meta/owner').val() === auth.uid && !data.exists()",
-              ".validate": "newData.hasChildren(['owner','startAt','duration','mode','level','seed','deck','assignments']) && newData.child('owner').val() === auth.uid && newData.child('startAt').isNumber() && newData.child('startAt').val() >= now - 1000 && newData.child('startAt').val() <= now + 30000 && (newData.child('duration').val() === 30 || newData.child('duration').val() === 60 || newData.child('duration').val() === 90 || newData.child('duration').val() === 120) && newData.child('mode').val().matches(/^(word|sentence|listen)$/) && newData.child('level').val().matches(/^(easy|normal|hard)$/) && newData.child('seed').isNumber()",
+              ".validate": "newData.hasChildren(['owner','startAt','duration','mode','level','seed','deck','assignments']) && newData.child('owner').val() === auth.uid && newData.child('startAt').isNumber() && newData.child('startAt').val() >= now - 1000 && newData.child('startAt').val() <= now + 480000 && (newData.child('duration').isNumber() && newData.child('duration').val() >= 20 && newData.child('duration').val() <= 120) && newData.child('mode').val().matches(/^(word|sentence|listen)$/) && newData.child('level').val().matches(/^(easy|normal|hard)$/) && newData.child('seed').isNumber()",
               "owner": {},
               "startAt": {},
               "duration": {},
@@ -110,6 +110,29 @@
               },
               ".read": "auth != null && (root.child('rooms/'+$code+'/rounds/'+$rid+'/meta/assignments/'+auth.uid).val() === $group || root.child('rooms/'+$code+'/meta/owner').val() === auth.uid)"
             }
+          }
+        },
+        "league": {
+          ".read": "auth != null && root.child('rooms/'+$code+'/members/'+auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms/'+$code+'/meta/owner').val() === auth.uid",
+          ".validate": "newData.hasChildren(['id','startAt','endAt','minutes','rounds']) && newData.child('id').isString() && newData.child('startAt').isNumber() && newData.child('startAt').val() >= now - 1000 && newData.child('startAt').val() <= now + 30000 && newData.child('endAt').isNumber() && newData.child('minutes').isNumber() && (newData.child('minutes').val() === 1 || newData.child('minutes').val() === 2 || newData.child('minutes').val() === 3 || newData.child('minutes').val() === 5 || newData.child('minutes').val() === 7) && newData.child('endAt').val() === newData.child('startAt').val() + newData.child('minutes').val() * 60000",
+          "id": {},
+          "startAt": {},
+          "endAt": {},
+          "minutes": {},
+          "rounds": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['id','startAt','duration']) && newData.child('id').isString() && newData.child('startAt').isNumber() && newData.child('duration').isNumber() && newData.child('duration').val() >= 20 && newData.child('duration').val() <= 35",
+              "id": {},
+              "startAt": {},
+              "duration": {},
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
           }
         }
       }

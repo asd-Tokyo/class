@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";import {importCsv,parseCsvCells,csvText,decodeCsv,asCustomText,encodeAssignment,decodeAssignment} from "./csv.mjs";import {parseCustom,deckFor} from "./engine.mjs";
+assert.deepEqual(importCsv('\uFEFFEnglish,Japanese\r\n"Hello, Tom.","トム、こんにちは。"\r\n"He said ""Hi"".","彼は「Hi」と言った。"\r\n'),[["Hello, Tom.","トム、こんにちは。"],['He said "Hi".',"彼は「Hi」と言った。"]]);
+assert.deepEqual(importCsv('番号,日本語訳,英文\n1,本,book\n2,猫,cat'),[["book","本"],["cat","猫"]]);
+assert.deepEqual(importCsv("英単語\napple\nbook"),[["apple",""],["book",""]]);
+assert.deepEqual(importCsv("cat,猫\nbook,本"),[["cat","猫"],["book","本"]]);
+assert.deepEqual(importCsv('English,Japanese\n"Go\nto school.","行く\r\n学校"'),[["Go to school.","行く 学校"]]);
+assert.deepEqual(importCsv("English,Japanese\n'hello',こんにちは\n\n"),[["'hello'","こんにちは"]]);
+assert.deepEqual(importCsv("English,Japanese\nword,"),[["word",""]]);
+assert.throws(()=>importCsv('English,Japanese\n"book,日本語'));
+assert.throws(()=>importCsv("英文,和訳\n日本語,book"));
+assert.throws(()=>importCsv("cat,猫,extra"));
+assert.throws(()=>importCsv("English,Japanese\n"+Array.from({length:151},()=> "cat,猫").join("\n")));
+assert.throws(()=>importCsv("English,Japanese\n"+"a".repeat(151)+",猫"));
+assert.throws(()=>decodeCsv(new Uint8Array(300000)));
+const sjis=new Uint8Array([0x63,0x61,0x74,0x2c,0x94,0x4c]);assert.deepEqual(importCsv(decodeCsv(sjis)),[["cat","猫"]]);
+const rows=[["pipe | character",""],['He said "Hi, Tom".',"彼は「こんにちは」と言った。"]];
+assert.deepEqual(importCsv(csvText(rows)),rows);assert.deepEqual(parseCustom(asCustomText(rows)),rows);
+const set={mode:"sentence",level:"normal",duration:90};const token=await encodeAssignment(set,rows);const data=await decodeAssignment(token);assert.deepEqual(data,{v:1,...set,rows});assert.deepEqual(deckFor(data.mode,data.level,data.rows),rows);await assert.rejects(decodeAssignment("g.invalid"));await assert.rejects(encodeAssignment({...set,duration:99},rows));console.log("PASS CSV 20+ cases, BOM/CP932, quoted values, row limits, text roundtrip, sharing codec and deck");

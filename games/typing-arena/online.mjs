@@ -1,5 +1,5 @@
 import {config} from './firebase-config.js';
-import {groupsFor,deckFor} from './engine.mjs';
+import {groupsFor,deckFor,makeLeagueSchedule} from './engine.mjs';
 export const configured=Boolean(config.apiKey&&config.projectId&&config.databaseURL);
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function roomId(){const bytes=crypto.getRandomValues(new Uint8Array(12));return [...bytes].map(n=>alphabet[n&31]).join("")}
@@ -38,6 +38,7 @@ export class Online{
   await this.disconnect.update({online:false,ready:false});
   this.subscribe(this.path("meta"),x=>{if(!x){this.options.closed?.();return}this.meta=x;this.options.meta?.(x)});
   this.subscribe(this.path("members"),x=>{this.members=x||{};this.options.members?.(this.members)});
+  this.subscribe(this.path("league"),v=>{this.league=v;this.options.league?.(v)});
   this.subscribe(this.path("active"),async id=>{if(!id||id===this.active)return;this.active=id;try{const r=(await this.d.get(this.ref(this.path("rounds/"+id+"/meta")))).val();if(r)this.options.round?.(id,r)}catch(e){this.options.error?.(e)}});
   this.subscribe(this.path("rounds"),x=>{const records=[];for(const [rid,round] of Object.entries(x||{})){for(const [uid,result] of Object.entries(round.results||{})){if(result&&round.meta?.assignments?.[uid]!==undefined){records.push({...result,id:uid,name:this.members?.[uid]?.name||result.name,round:rid})}}}this.records=records;this.options.records?.(records)});
   return this.code;
@@ -46,19 +47,30 @@ export class Online{
   const best=Math.max(0,...(this.records||[]).filter(v=>v.id===this.uid).map(v=>v.wpm));
   await this.d.update(this.ref(this.path("members/"+this.uid)),{ready,online:true,best});
  }
- async begin(settings,groupSize,kind){
+ async roundMeta(id){return (await this.d.get(this.ref(this.path("rounds/"+id+"/meta")))).val()}
+ async guardStart(){
   if(!this.owner)throw Error("教員だけが開始できます。");
+  const league=(await this.d.get(this.ref(this.path("league")))).val();
+  if(league&&league.endAt>this.now())throw Error("現在の大会が終了するまでお待ちください。");
   const active=(await this.d.get(this.ref(this.path("active")))).val();
-  if(active){const current=(await this.d.get(this.ref(this.path("rounds/"+active+"/meta")))).val();if(current&&this.now()<current.startAt+current.duration*1000+1000)throw Error("現在のレースが終了するまでお待ちください。");}
-  const members=(await this.d.get(this.ref(this.path("members")))).val()||{};
-  const players=Object.entries(members).filter(([_,m])=>m.ready&&m.online&&!m.teacher).map(([id,m])=>({id,best:m.best||0}));
-  if(players.length<2)throw Error("準備OKの生徒が2人以上必要です。");
-  if(players.length>40)throw Error("1レースは40人までです。");
+  if(active){const current=await this.roundMeta(active);if(current&&this.now()<current.startAt+current.duration*1000+1000)throw Error("現在のレースが終了するまでお待ちください。")}
+ }
+ async readyPlayers(){const members=(await this.d.get(this.ref(this.path("members")))).val()||{};const players=Object.entries(members).filter(([_,m])=>m.ready&&m.online&&!m.teacher).map(([id,m])=>({id,best:m.best||0}));if(players.length<2)throw Error("準備OKの生徒が2人以上必要です。");if(players.length>40)throw Error("1大会・レースは40人までです。");return players}
+ async beginLeague(settings,groupSize,minutes){
+  await this.guardStart();const players=await this.readyPlayers(),seed=crypto.getRandomValues(new Uint32Array(1))[0],startAt=Math.floor(this.now()+10000);
+  const deck=deckFor(settings.mode,settings.level,settings.custom),schedule=makeLeagueSchedule(minutes,startAt,players,groupSize,seed);
+  const id=this.d.push(this.ref(this.path("rounds"))).key,updates={},rounds=[];
+  for(const r of schedule){const rid=this.d.push(this.ref(this.path("rounds"))).key,meta={owner:this.uid,startAt:r.startAt,duration:r.duration,mode:settings.mode,level:settings.level,seed:r.seed,deck,assignments:r.assignments};updates["rounds/"+rid+"/meta"]=meta;rounds.push({id:rid,startAt:r.startAt,duration:r.duration});}
+  updates.league={id,startAt,endAt:startAt+minutes*60000,minutes,rounds};updates.active=null;for(const p of players)updates["members/"+p.id+"/ready"]=false;
+  await this.d.update(this.ref(this.path()),updates);return id
+ }
+ async begin(settings,groupSize,kind){
+  await this.guardStart();const players=await this.readyPlayers();
   const seed=crypto.getRandomValues(new Uint32Array(1))[0];
   const assignments=Object.fromEntries(groupsFor(players,groupSize,kind,seed).flatMap((g,i)=>g.map(p=>[p.id,String(i+1)])));
   const id=this.d.push(this.ref(this.path("rounds"))).key;
   const meta={owner:this.uid,startAt:Math.floor(this.now()+7000),duration:settings.duration,mode:settings.mode,level:settings.level,seed,deck:deckFor(settings.mode,settings.level,settings.custom),assignments};
-  const updates={};updates["rounds/"+id+"/meta"]=meta;updates.active=id;for(const p of players)updates["members/"+p.id+"/ready"]=false;
+  const updates={};updates["rounds/"+id+"/meta"]=meta;updates.active=id;updates.league=null;for(const p of players)updates["members/"+p.id+"/ready"]=false;
   await this.d.update(this.ref(this.path()),updates);return id;
  }
  watchProgress(id,group,cb){if(this.progressUnsub)this.progressUnsub();this.progressUnsub=this.subscribe(this.path("live/"+id+"/"+group),cb)}
@@ -77,6 +89,6 @@ export class Online{
  async deleteRoom(){if(!this.owner)throw Error("教員だけが操作できます。");const p=this.path();await this.leave();await this.d.remove(this.ref(p))}
  async leave(){
   if(this.code)try{if(this.disconnect)await this.disconnect.cancel();await this.d.update(this.ref(this.path("members/"+this.uid)),{online:false,ready:false})}catch{}
-  for(const f of this.unsubs)f();this.unsubs=[];this.code=null;this.members={};this.records=[];this.active=null;this.meta=null;this.owner=false;this.progressUnsub=null;
+  for(const f of this.unsubs)f();this.unsubs=[];this.code=null;this.members={};this.records=[];this.active=null;this.meta=null;this.owner=false;this.progressUnsub=null;this.league=null;
  }
 }
