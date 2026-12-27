@@ -1,4 +1,4 @@
-export const VERSION="1.0.2";
+export const VERSION="1.0.3";
 const WORDS=[
 ["school","学校"],["friend","友達"],["library","図書館"],["teacher","先生"],["water","水"],["morning","朝"],["people","人々"],["music","音楽"],["study","勉強する"],["family","家族"],["happy","幸せな"],["animal","動物"],["window","窓"],["city","都市"],["travel","旅行する"],["picture","写真"],["weather","天気"],["minute","分"],["lunch","昼食"],["bus","バス"],["shop","店"],["train","電車"],["answer","答え"],["question","質問"],["listen","聞く"],["speak","話す"],["read","読む"],["write","書く"],["start","始める"],["finish","終える"],["borrow","借りる"],["prepare","準備する"],["visitor","訪問者"],["festival","祭り"],["sandwich","サンドイッチ"],["customer","客"],["passenger","乗客"],["choose","選ぶ"],["different","異なる"],["important","重要な"],["practice","練習する"],["information","情報"],["comfortable","快適な"],["experience","経験"],["pronunciation","発音"],["understand","理解する"],["conversation","会話"],["interesting","興味深い"],["remember","覚えている"],["together","一緒に"],["vegetable","野菜"],["restaurant","レストラン"],["environment","環境"]];
 const SENTENCES=[

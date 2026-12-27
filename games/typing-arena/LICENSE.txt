@@ -1,4 +1,4 @@
-English Typing Arena v1.0.2
+English Typing Arena v1.0.3
 オリジナルのアプリケーションコード、UI、標準原稿、電子効果音。
 学習用に無料で公開するアプリケーション。自作ソースの改変・再配布条件は現時点で未指定です。
 同梱ライブラリ：Firebase JavaScript SDK v11.10.0（Apache License 2.0、Google LLC）

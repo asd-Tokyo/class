@@ -1,5 +1,5 @@
-import {config} from './firebase-config.js';
-import {groupsFor,deckFor,makeLeagueSchedule} from './engine.mjs';
+import {config} from './firebase-config.js?v=1.0.3';
+import {groupsFor,deckFor,makeLeagueSchedule} from './engine.mjs?v=1.0.3';
 export const configured=Boolean(config.apiKey&&config.projectId&&config.databaseURL);
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export function roomId(){const bytes=crypto.getRandomValues(new Uint8Array(12));return [...bytes].map(n=>alphabet[n&31]).join("")}
@@ -74,16 +74,18 @@ export class Online{
   await this.d.update(this.ref(this.path()),updates);return id;
  }
  watchProgress(id,group,cb){if(this.progressUnsub)this.progressUnsub();this.progressUnsub=this.subscribe(this.path("live/"+id+"/"+group),cb)}
- async progress(id,group,stats,status="playing"){
-  if(!this.code)return;
-  await this.d.set(this.ref(this.path("live/"+id+"/"+group+"/"+this.uid)),{score:stats.score,wpm:stats.wpm,words:stats.words,status,updatedAt:Math.floor(this.now())});
+ async progress(id,group,stats,status="playing",code=this.code){
+  if(!code)return;
+  await this.d.set(this.ref("rooms/"+code+"/live/"+id+"/"+group+"/"+this.uid),{score:stats.score,wpm:stats.wpm,words:stats.words,status,updatedAt:Math.floor(this.now())});
  }
- async finish(id,group,stats,name){
+ async finish(id,group,stats,name,code=this.code){
+  if(!code)throw Error("ルームを確認できません。");
   const result={...stats,name,timestamp:Math.floor(this.now())};
-  const ref=this.ref(this.path("rounds/"+id+"/results/"+this.uid));
+  const ref=this.ref("rooms/"+code+"/rounds/"+id+"/results/"+this.uid);
   const old=(await this.d.get(ref)).val();
   if(!old)await this.d.set(ref,result);
-  await this.progress(id,group,stats,"finished");
+  // 成績を先に確定し、進捗の更新で失敗しても成績を失敗扱いにしない。
+  try{await this.progress(id,group,stats,"finished",code)}catch{}
  }
  async close(){if(!this.owner)throw Error("教員だけが操作できます。");await this.d.update(this.ref(this.path("meta")),{open:false})}
  async deleteRoom(){if(!this.owner)throw Error("教員だけが操作できます。");const p=this.path();await this.leave();await this.d.remove(this.ref(p))}

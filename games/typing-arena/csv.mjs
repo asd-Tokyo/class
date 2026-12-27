@@ -1,4 +1,4 @@
-import {normalizePair} from './engine.mjs';
+import {normalizePair} from './engine.mjs?v=1.0.3';
 const FILE_LIMIT=256*1024, DATA_LIMIT=100*1024;
 const EN_HEADERS=new Set(["english","en","word","sentence","text","englishtext","englishword","question","英語","英単語","英文","単語","問題","問題文","英語表記"]);
 const JA_HEADERS=new Set(["japanese","ja","jp","translation","meaning","hint","japanesetranslation","日本語","和訳","訳","日本語訳","意味","訳語","ヒント"]);
