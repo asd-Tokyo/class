@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,beginQuestion,blockKey,sortedPlayers,plotOrigin} from './arena-core.mjs';
+let tests=0;const ok=(c,m)=>{assert.ok(c,m);tests++};
+const csv=fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'),deck=parseArenaCSV(csv);
+ok(deck.length===15,'15 questions');ok(deck[0].seconds===10&&deck[1].seconds===20&&deck[2].seconds===30,'three durations');
+assert.throws(()=>parseArenaCSV(csv.replace(',10\n',',15\n')),/time_seconds/);tests++;
+assert.throws(()=>parseArenaCSV(csv.replace('time_seconds','seconds')),/time_seconds/);tests++;
+let t=100000,game=initialGame({a:{name:'Alice',joined:t},b:{name:'Bob',joined:t+1}},t,{minutes:7,batchSize:3}),S={};
+ok(Object.keys(game.coins).length===100,'100 coins');let counts=Object.values(game.coins).reduce((a,c)=>(a[c.kind]=(a[c.kind]||0)+1,a),{});ok(counts.gold===20&&counts.silver===30&&counts.copper===50,'coin distribution');
+ok(Object.values(game.coins).filter(c=>c.y>1).length>=20,'on top of platforms');ok(new Set(Object.values(game.coins).map(c=>c.x+','+c.z)).size===100,'unique positions');
+let [id,c]=Object.entries(game.coins).find(([id,c])=>c.y<1);const act=(uid,op,fields,pos,at=t)=>applyAction(game,S,deck,uid,{op,seq:game.players[uid].ack+1,at,px:pos.x,py:pos.y,pz:pos.z,...fields},{...pos,at},at);
+let p={x:c.x,y:0,z:c.z};act('a','pick',{id},p);ok(game.players.a.coins===COIN_VALUE[c.kind]&&Object.keys(game.coins).length===99,'pick shared coin');act('b','pick',{id},p);ok(game.players.b.coins===0,'double pick rejected');
+let [pid,pc]=Object.entries(game.coins).find(([id,c])=>c.y>1);
+act('b','pick',{id:pid},{x:pc.x,y:0,z:pc.z},t+500);ok(game.coins[pid],'platform coin needs jump');act('b','pick',{id:pid},{x:pc.x,y:1,z:pc.z},t+1000);ok(!game.coins[pid],'jump collects');
+let [lastId,last]=Object.entries(game.coins).find(([id,c])=>c.y<1);game.coins={[lastId]:last};act('a','pick',{id:lastId},{x:last.x,y:0,z:last.z},t+2000);ok(game.generation===1&&Object.keys(game.coins).length===100,'respawn 100');act('b','pick',{id:lastId},{x:last.x,y:0,z:last.z},t+2100);ok(game.generation===1,'stale generation cannot claim');
+const plot=plotOrigin(0),b={x:plot.x,y:0,z:plot.z,owner:'a',type:'wood'};game.blocks[blockKey(b.x,b.y,b.z)]=b;game.players.a.built=1;let pp={x:b.x+2,y:0,z:b.z+3};
+game.players.b.coins=19;act('b','remove',{x:b.x,y:b.y,z:b.z},pp,t+3000);ok(game.blocks[blockKey(b.x,b.y,b.z)]&&game.players.b.coins===19,'cannot remove without 20');
+game.players.b.coins=25;act('b','remove',{x:b.x,y:b.y,z:b.z},pp,t+3100);ok(!game.blocks[blockKey(b.x,b.y,b.z)]&&game.players.b.coins===5&&game.players.a.built===0,'remove exactly 20');act('a','remove',{x:b.x,y:b.y,z:b.z},pp,t+3200);ok(game.players.a.built===0,'double remove rejected');
+game.players.a.coins=5;game.coins=spawnCoins(3);for(const [k,c] of Object.entries(game.coins))if(Math.floor(c.x)===b.x&&Math.floor(c.z)===b.z)delete game.coins[k];
+act('a','place',{x:b.x,y:0,z:b.z,type:'wood'},pp,t+4000);ok(game.blocks[blockKey(b.x,0,b.z)]&&game.players.a.coins===4,'place own');
+act('a','place',{x:b.x,y:1,z:b.z,type:'stone'},pp,t+4100);ok(game.blocks[blockKey(b.x,1,b.z)]&&game.players.a.coins===2,'adjacent build');
+act('b','place',{x:b.x,y:2,z:b.z,type:'wood'},pp,t+4200);ok(!game.blocks[blockKey(b.x,2,b.z)],'foreign plot blocked');
+stepClock(game,S,deck,t+14999);ok(!S.a&&!S.b,'15 second explore');
+stepClock(game,S,deck,t+15000);ok(S.a.step===1&&S.b.step===1&&S.a.deadline-S.a.start===10000,'batch begins');
+let first=S.a,at=t+16000;a: {act('a','answer',{id:first.id,answer:'2'},p,at);ok(S.a.phase==='feedback'&&S.a.ok&&S.a.reward===23,'correct early reward');ok(S.b.phase==='question','individual advance');ok(S.a.advanceAt===at+1250,'fast feedback');}
+stepClock(game,S,deck,at+1250);ok(S.a.step===2&&S.a.deadline-S.a.start===20000&&S.b.step===1,'next immediately without waiting first deadline');
+act('a','answer',{id:S.a.id,answer:'wrong'},p,at+1500);ok(S.a.phase==='feedback'&&!S.a.ok&&S.a.correctText==='go','written wrong shows correct');
+stepClock(game,S,deck,at+2750);ok(S.a.step===3&&S.a.deadline-S.a.start===30000,'third duration');
+act('a','answer',{id:S.a.id,answer:'3'},p,at+3000);ok(S.a.ok,'choice correct');
+stepClock(game,S,deck,at+4250);ok(!S.a&&game.players.a.nextAt===at+4250+15000,'return to exploration after 3');
+ok(reward(0,10000,0)===25&&reward(0,10000,9999)===10&&reward(0,10000,2000)>reward(0,10000,8000),'monotonic speed reward');
+for(let n of [4,5]){let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:n}),ss={};stepClock(g,ss,deck,15000);for(let step=1;step<=n;step++){let q=ss.a;ok(q.step===step,'batch '+n+' step '+step);applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+1251)}ok(!ss.a,'batch '+n+' finished')}
+let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3}),ss={};stepClock(g,ss,deck,15000);stepClock(g,ss,deck,25301);ok(ss.a.phase==='feedback'&&ss.a.timedOut&&ss.a.correctText==='played','timeout shows answer');stepClock(g,ss,deck,g.end+1);ok(g.status==='finished'&&!ss.a,'end clears session');
+console.log(tests+' assertions passed');
