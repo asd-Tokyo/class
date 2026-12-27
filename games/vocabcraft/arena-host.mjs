@@ -1,4 +1,4 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,escapeCSV,shuffle,MAX} from './arena-core.mjs';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=2';
 import {firebase,access,roomCode} from './arena-network.mjs';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false;
@@ -10,7 +10,7 @@ function render(){
  $('count').textContent=Object.keys(members).length;$('roster').replaceChildren(...Object.values(members).map(m=>{let el=document.createElement('span');el.textContent=m.name;return el}));
  $('start').disabled=busy||!!game||!Object.keys(members).length||!source.length;$('stop').disabled=busy||game?.status!=='playing';$('delete').disabled=busy||game?.status==='playing';$('import').disabled=busy||!!game;
  if(game){$('remaining').textContent=Object.keys(game.coins||{}).length;$('generation').textContent=game.generation;let sec=game.status==='finished'?0:Math.max(0,Math.ceil((game.end-f.now())/1000));$('time').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
- const rows=sortedPlayers(game?.players).map(([id,p],i)=>{const row=document.createElement('tr');for(const v of [i+1,p.name,p.earned,p.coins,p.correct+' / '+p.attempts,p.picked,p.built,p.removed]){let cell=document.createElement('td');cell.textContent=v;row.append(cell)}return row});$('ranks').replaceChildren(...rows)
+ const rows=sortedPlayers(game?.players,game?.rankMode).map(([id,p],i)=>{const row=document.createElement('tr');for(const v of [i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct+' / '+p.attempts,p.picked,p.built,p.removed]){let cell=document.createElement('td');cell.textContent=v;row.append(cell)}return row});$('ranks').replaceChildren(...rows)
 }
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 async function create(){
@@ -21,7 +21,7 @@ async function create(){
 async function start(){
  const m=await r.get('members')||{};if(!Object.keys(m).length||Object.keys(m).length>MAX)throw Error('参加人数は1〜40人です。');
  if(!source.length)throw Error('問題CSVを準備してください');
- deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value)});
+ deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:Number($('explore').value)*1000,manualReturn:$('returnMode').value==='manual',rankMode:$('rankMode').value});
  await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};say('大会開始！');render()
 }
 function diff(old,next,oldS,nextS){
@@ -46,6 +46,6 @@ function run(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;$(id).disab
 run('create',create);run('start',start);run('import',async()=>{if(game)throw Error('大会開始前に読み込んでください');const file=$('csv').files[0];if(!file||file.size>300000)throw Error('300KB以内のCSVを選択してください');source=parseArenaCSV(await file.text());showDeck(file.name);say('CSVを読み込みました')});
 $('stop').onclick=()=>{stopRequested=true;$('stop').disabled=true;tick()};
 $('copy').onclick=async()=>{await navigator.clipboard.writeText($('studentLink').href);say('生徒用URLをコピーしました')};
-$('download').onclick=()=>{const rows=[['順位','ニックネーム','累計獲得','所持','正解数','回答数','拾ったコイン数','現存建築数','相手撤去数'],...sortedPlayers(game?.players).map(([uid,p],i)=>[i+1,p.name,p.earned,p.coins,p.correct,p.attempts,p.picked,p.built,p.removed])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='VocabCraft_Arena_'+code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
+$('download').onclick=()=>{const rows=[['順位','ニックネーム','総合得点','累計獲得','クイズ獲得','探索獲得','建築点','所持','正解数','回答数','拾ったコイン数','現存建築数','相手撤去数'],...sortedPlayers(game?.players,game?.rankMode).map(([uid,p],i)=>[i+1,p.name,totalScore(p),p.earned,p.quizEarned||0,p.fieldEarned||0,buildBonus(p),p.coins,p.correct,p.attempts,p.picked,p.built,p.removed])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(escapeCSV).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='VocabCraft_Arena_'+code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
 run('delete',async()=>{if(game?.status==='playing')throw Error('先に大会を終了してください');if(!confirm('このルームと成績データを削除しますか？'))return;await r.remove('');clearInterval(timer);for(const unsub of subs)unsub();subs=[];game=null;sessions={};requests={};positions={};members={};code='';$('room').hidden=true;say('ルームを削除しました。')});
 await ready;render()
