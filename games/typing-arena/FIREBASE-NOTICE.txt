@@ -1,0 +1,5 @@
+Firebase JavaScript SDK v11.10.0
+Copyright 2025 Google LLC; Apache License 2.0.
+Distribution source: https://www.gstatic.com/firebasejs/11.10.0/
+Source project: https://github.com/firebase/firebase-js-sdk
+Modification: the import of firebase-app.js in the auth and database distribution files is changed from the pinned gstatic URL to a relative local path. No SDK functionality changed.

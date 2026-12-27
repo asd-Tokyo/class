@@ -1,0 +1,7 @@
+English Typing Arena v1.0.0
+オリジナルのアプリケーションコード、UI、標準原稿、電子効果音。
+学習用に無料で公開するアプリケーション。自作ソースの改変・再配布条件は現時点で未指定です。
+同梱ライブラリ：Firebase JavaScript SDK v11.10.0（Apache License 2.0、Google LLC）
+https://github.com/firebase/firebase-js-sdk/blob/main/LICENSE
+同梱のFIREBASE-LICENSE.txt、FIREBASE-NOTICE.txtを参照。
+Web Speech APIの音声は利用環境の音声サービス・音声モデルの条件に従います。
