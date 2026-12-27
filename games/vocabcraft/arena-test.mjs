@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,buildBonus,totalScore,stickVector,beginQuestion,blockKey,sortedPlayers,plotOrigin} from './arena-core.mjs';
+import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,buildBonus,totalScore,stickVector,beginQuestion,blockKey,sortedPlayers,plotOrigin,terrainBounds,terrainSolid,safeRespawn,positionOk,FALL_LIMIT} from './arena-core.mjs';
 let tests=0;const ok=(c,m)=>{assert.ok(c,m);tests++};
 const csv=fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'),deck=parseArenaCSV(csv);
 ok(deck.length===15,'15 questions');ok(deck[0].seconds===10&&deck[1].seconds===20&&deck[2].seconds===30,'three durations');
@@ -72,4 +72,19 @@ z=stickVector(3,3,45);ok(z.right===0&&z.forward===0,'deadzone');
 z=stickVector(0,-45);ok(z.forward===1&&z.right===0,'stick forward');
 z=stickVector(90,0);ok(z.right===1&&z.knobX===45,'stick clamp');
 z=stickVector(30,30,45);ok(z.right>0&&z.forward<0&&Math.hypot(z.right,z.forward)<1,'analog diagonal');
+// Shared excavation and safe sky return.
+let digGame=initialGame({a:{name:'A',joined:0},b:{name:'B',joined:1}},0,{minutes:7,batchSize:3}),digS={};
+const ground={x:0,z:0},foot={x:.5,y:0,z:.5};
+function dig(uid,y,at,loc=foot,x=ground.x,z=ground.z){return applyAction(digGame,digS,deck,uid,{op:'remove',seq:digGame.players[uid].ack+1,at,x,y,z,px:loc.x,py:loc.y,pz:loc.z},{...loc,at},at)}
+ok(terrainBounds(0,-1,0)&&terrainBounds(0,-3,0)&&!terrainBounds(0,-4,0),'three dig layers');ok(positionOk({x:0,y:-3,z:0})&&!positionOk({x:0,y:-6,z:0}),'underground positions');
+dig('a',-2,1000);ok(!digGame.holes[blockKey(0,-2,0)],'cannot remove buried layer directly');
+dig('a',-1,1200);ok(!terrainSolid(digGame.holes,0,-1,0)&&terrainSolid(digGame.holes,0,-2,0),'surface shared hole');
+dig('b',-1,1300);ok(Object.keys(digGame.holes).length===1,'no duplicate dig');
+dig('a',-2,1500,{x:.5,y:-1,z:.5});ok(!terrainSolid(digGame.holes,0,-2,0),'second layer');
+dig('a',-3,1800,{x:.5,y:-2,z:.5});ok(!terrainSolid(digGame.holes,0,-3,0),'through hole');
+dig('a',-1,2000,{x:20,y:0,z:20});ok(Object.keys(digGame.holes).length===3,'remote dig rejected');
+const recover=safeRespawn(digGame.holes,digGame.blocks,.5,.5);
+ok(recover.y===6&&terrainSolid(digGame.holes,Math.floor(recover.x),-1,Math.floor(recover.z)),'safe above intact ground');ok(recover.x!==.5||recover.z!==.5,'never same hole');
+let mapHoles={};for(let x=-24;x<=23;x++)for(let z=-24;z<=23;z++)mapHoles[blockKey(x,-1,z)]={x,y:-1,z};let edge=safeRespawn(mapHoles,{},0,0);ok(edge.y===6&&terrainSolid(mapHoles,Math.floor(edge.x),-1,Math.floor(edge.z)),'protected perimeter fallback');
+let cs=spawnCoins(9,{},Math.random,digGame.holes);ok(Object.keys(cs).length===100&&!Object.values(cs).some(c=>Math.floor(c.x)===0&&Math.floor(c.z)===0),'respawn coins avoid holes');
 console.log(tests+' assertions passed');

@@ -1,4 +1,4 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=3';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=4';
 import {firebase,access,roomCode} from './arena-network.mjs';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false;
@@ -15,7 +15,7 @@ function render(){
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 async function create(){
  await ready;f=await firebase();code=roomCode();r=access(f,code);const now=f.now();await r.set('meta',{owner:f.uid,created:now,expires:now+86400000,open:true});
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=3&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=4&room='+code;$('create').disabled=true;
  watch('members',v=>{members=v||{};render()});watch('positions',v=>positions=v||{});watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function start(){
@@ -27,12 +27,12 @@ async function start(){
 function diff(old,next,oldS,nextS){
  const out={};for(const k of ['status','generation'])if(!eq(old[k],next[k]))out['game/'+k]=next[k];
  for(const [id,p] of Object.entries(next.players))if(!eq(old.players[id],p))out['game/players/'+id]=p;
- for(const key of ['coins','blocks']){let a=old[key]||{},b=next[key]||{};if(key==='coins'&&old.generation!==next.generation){out['game/coins']=b;continue}for(const id of new Set([...Object.keys(a),...Object.keys(b)]))if(!eq(a[id],b[id]))out['game/'+key+'/'+id]=b[id]??null}
+ for(const key of ['coins','blocks','holes']){let a=old[key]||{},b=next[key]||{};if(key==='coins'&&old.generation!==next.generation){out['game/coins']=b;continue}for(const id of new Set([...Object.keys(a),...Object.keys(b)]))if(!eq(a[id],b[id]))out['game/'+key+'/'+id]=b[id]??null}
  for(const id of new Set([...Object.keys(oldS),...Object.keys(nextS)]))if(!eq(oldS[id]??null,nextS[id]??null))out['sessions/'+id]=nextS[id]??null;return out
 }
 async function tick(){
  if(ticking||busy||!game||game.status!=='playing'){if(game&&!busy)render();return}ticking=true;
- try{let now=f.now(),next=copy(game),q=copy(sessions);next.coins??={};next.blocks??={};
+ try{let now=f.now(),next=copy(game),q=copy(sessions);next.coins??={};next.blocks??={};next.holes??={};
  // All claims ordered and applied by a single teacher queue. A coin or block can
  // only be consumed once in this authoritative snapshot.
  const list=Object.entries(requests).filter(([uid,a])=>a?.seq===next.players[uid]?.ack+1).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0]));

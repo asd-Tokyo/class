@@ -1,11 +1,12 @@
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
 export {escapeCSV,shuffle};
 export const COIN_VALUE={gold:3,silver:2,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=45000, FEEDBACK_MS=1250, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
+export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z)=>Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=-24&&x<=23&&z>=-24&&z<=23&&y>=0&&y<=7;
 export const blockKey=(x,y,z)=>x+'_'+y+'_'+z;
 export const plotOrigin=p=>({x:-24+(p%8)*6,z:-14+Math.floor(p/8)*6});
 export const own=(p,x,z)=>{const o=plotOrigin(p);return x>=o.x&&x<o.x+4&&z>=o.z&&z<o.z+4};
-export const positionOk=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&p.x>=-24.8&&p.x<=24.8&&p.z>=-24.8&&p.z<=24.8&&p.y>=0&&p.y<=10;
+export const positionOk=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&p.x>=-24.8&&p.x<=24.8&&p.z>=-24.8&&p.z<=24.8&&p.y>=-5&&p.y<=10;
 export function parseArenaCSV(s){
  const rows=csvRows(s),h=rows[0].map(normalize),c=h.indexOf('time_seconds');if(c<0)throw Error('time_seconds 列が必要です（10 / 20 / 30）');
  const original=parseCSV(s);if(original.length!==rows.length-1)throw Error('問題行を確認してください');
@@ -21,13 +22,26 @@ export function reward(start,deadline,answeredAt){const duration=Math.max(1,dead
 export const platforms=[];for(let i=0;i<10;i++){const x=-21+(i%5)*10,z=i<5?-21:19;for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)platforms.push({x:x+dx,y:0,z:z+dz})}
 const platformKeys=new Set(platforms.map(p=>blockKey(p.x,p.y,p.z)));
 export const fixed=(x,y,z)=>platformKeys.has(blockKey(x,y,z));
-export function spawnCoins(generation,blocks={},random=Math.random){
+export const terrainBounds=(x,y,z)=>Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=-24&&x<=23&&z>=-24&&z<=23&&y>=-GROUND_DEPTH&&y<=-1;
+export function terrainSolid(holes,x,y,z){return x>=-25&&x<=24&&z>=-25&&z<=24&&y>=-GROUND_DEPTH&&y<=-1&&!holes?.[blockKey(x,y,z)]}
+export function safeRespawn(holes,blocks,x,z){
+ // Prefer intact, unobstructed nearby ground. An unmineable perimeter guarantees a fallback.
+ const ok=(xx,zz)=>terrainSolid(holes,xx,-1,zz)&&!Array.from({length:8},(_,y)=>blocks?.[blockKey(xx,y,zz)]||fixed(xx,y,zz)).some(Boolean);
+ let best=null,dist=Infinity;
+ for(let xx=-25;xx<=24;xx++)for(let zz=-25;zz<=24;zz++){
+  if(!ok(xx,zz))continue;
+  const protectedEdge=xx===-25||xx===24||zz===-25||zz===24;
+  if(!protectedEdge&&(!terrainSolid(holes,xx-1,-1,zz)||!terrainSolid(holes,xx+1,-1,zz)||!terrainSolid(holes,xx,-1,zz-1)||!terrainSolid(holes,xx,-1,zz+1)))continue;
+  const d=(xx+.5-x)**2+(zz+.5-z)**2;if(d<dist){dist=d;best={x:xx+.5,y:6,z:zz+.5}}
+ }return best||{x:-24.5,y:6,z:-24.5};
+}
+export function spawnCoins(generation,blocks={},random=Math.random,holes={}){
  // 15 on jump platforms, remaining coins distributed in the open or atop
  // one-block-high player structures. Exactly 20 gold / 30 silver / 50 copper.
  let slots=[],used=new Set();const add=(x,y,z)=>{let k=x+'_'+z;if(used.has(k))return false;used.add(k);slots.push({x,y,z});return true};
  for(let i=0;i<20;i++){let p=platforms[i*2];add(p.x+.5,1.75,p.z+.5)}
  for(const b of Object.values(blocks))if(b.y===0&&!blocks[blockKey(b.x,1,b.z)]&&slots.length<35)add(b.x+.5,1.75,b.z+.5);
- const pool=[];for(let x=-23;x<=23;x++)for(let z=-23;z<=23;z++)if(!used.has((x+.5)+'_'+(z+.5))&&!fixed(x,0,z)&&!blocks[blockKey(x,0,z)])pool.push([x,z]);
+ const pool=[];for(let x=-23;x<=23;x++)for(let z=-23;z<=23;z++)if(!used.has((x+.5)+'_'+(z+.5))&&!fixed(x,0,z)&&!blocks[blockKey(x,0,z)]&&terrainSolid(holes,x,-1,z))pool.push([x,z]);
  for(let i=pool.length-1;i>0;i--){let j=Math.min(i,Math.floor(random()*(i+1)));[pool[i],pool[j]]=[pool[j],pool[i]]}
  for(const [x,z] of pool){if(slots.length>=100)break;add(x+.5, .82,z+.5)}
  if(slots.length!==100)throw Error(' coin spawn capacity');
@@ -38,7 +52,7 @@ export function spawnCoins(generation,blocks={},random=Math.random){
 export function initialGame(members,now,settings){
  const exploreMs=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,manualReturn=!!settings.manualReturn,rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
- return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{}}
+ return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -89,18 +103,28 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   let c=game.coins?.[req.id];if(!validId(req.id)||!c||!nearCoin(rp,c))return fail('コインはすでに取得済みか、離れています');
   if(p.lastPick&&req.at-p.lastPick<350)return fail('少し待ってください');
   let value=COIN_VALUE[c.kind];delete game.coins[req.id];p.lastPick=req.at;p.coins+=value;p.earned+=value;p.fieldEarned=(p.fieldEarned||0)+value;p.picked++;p.feedback=(c.kind==='gold'?'金':c.kind==='silver'?'銀':'銅')+'コイン +'+value;
-  if(!Object.keys(game.coins).length){game.generation++;game.coins=spawnCoins(game.generation,game.blocks,random);p.feedback+=' · 100枚復活！'}return true
+  if(!Object.keys(game.coins).length){game.generation++;game.coins=spawnCoins(game.generation,game.blocks,random,game.holes);p.feedback+=' · 100枚復活！'}return true
  }
  if(req.op==='place'){
   const b={x:req.x,y:req.y,z:req.z,owner:uid,type:req.type},k=blockKey(b.x,b.y,b.z);
   if(!bounds(b.x,b.y,b.z)||!own(p.plot,b.x,b.z)||!MATERIAL_COST[b.type]||fixed(b.x,b.y,b.z)||game.blocks?.[k]||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
-  if(b.y>0&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(b.x+dx,b.y+dy,b.z+dz)||game.blocks?.[blockKey(b.x+dx,b.y+dy,b.z+dz)]))return fail('隣接ブロックが必要です');
+  if((b.y>0||!terrainSolid(game.holes,b.x,-1,b.z))&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(b.x+dx,b.y+dy,b.z+dz)||game.blocks?.[blockKey(b.x+dx,b.y+dy,b.z+dz)]))return fail('隣接ブロックが必要です');
   // Prevent sealing an uncollected floating coin inside a block.
   if(Object.values(game.coins||{}).some(c=>Math.floor(c.x)===b.x&&Math.floor(c.y)===b.y&&Math.floor(c.z)===b.z))return fail('コインのある場所には置けません');
   if(p.coins<MATERIAL_COST[b.type])return fail('コインが足りません');
   p.coins-=MATERIAL_COST[b.type];p.built++;p.buildValue=(p.buildValue||0)+MATERIAL_COST[b.type];game.blocks??={};game.blocks[k]=b;p.feedback='ブロック設置';return true
  }
  if(req.op==='remove'){
+  // Terrain is shared, and removal is validated by the authoritative host.
+  if(terrainBounds(req.x,req.y,req.z)){
+   const b={x:req.x,y:req.y,z:req.z},k=blockKey(b.x,b.y,b.z);game.holes??={};
+   if(game.holes[k]||fixed(b.x,0,b.z)||game.blocks?.[blockKey(b.x,0,b.z)]||!nearBlock(rp,b))return fail('この地面は掘れません');
+   if(Object.keys(game.holes).length>=MAX_EXCAVATED)return fail('掘削上限に達しました');
+   if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
+   // Require an exposed face so buried layers cannot be removed remotely.
+   if(![[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>b.y+dy>=0||((b.y+dy)>=-GROUND_DEPTH&&!terrainSolid(game.holes,b.x+dx,b.y+dy,b.z+dz))))return fail('先に表面を掘ってください');
+   game.holes[k]=b;p.lastDig=req.at;p.feedback='地面を掘削';return true;
+  }
   const k=blockKey(req.x,req.y,req.z),b=game.blocks?.[k];if(!b||!nearBlock(rp,b))return fail('撤去できません');
   const cost=b.owner===uid?0:REMOVE_COST;if(p.coins<cost)return fail('相手のブロック撤去には20コイン必要です');
   const victim=game.players[b.owner];
