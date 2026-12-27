@@ -1,11 +1,13 @@
-# VocabCraft Arena 2.1
+# VocabCraft Arena 2.2
 Existing VocabCraft / 3D classroom remain unchanged. Teacher: arena-host.html; student: arena.html.
 - 1 room up to 40 students; teacher keeps tab open. Login is anonymous and nickname only. 1/2/3/5/7 minutes.
 - 100 shared coins: 20 gold (3), 30 silver (2), 50 copper (1). Exactly one student may claim a coin. Twenty start on jump platforms. After the last claim, respawn exactly 100 coins, with a new generation of IDs. 
-- 45 seconds of exploration per student by default (teacher options: 15/30/45/60/90), followed by 3/4/5 consecutive questions; after each answer, 1.25 seconds of feedback or press Next. At the end of the set, teacher selects automatic return or a persistent Return to World button. Incorrect answer reveals the correct choice or accepted text. Timeout also reveals the answer. Each question independently uses CSV time_seconds=10,20,30. 
+- 45 seconds of exploration per student by default (teacher options: 15/30/45/60/90), followed by 3/4/5 consecutive questions; after each answer, 1.25 seconds of feedback or press Next. Teacher chooses automatic progression or per-answer choice: Next Question / Return to World. The choice persists until pressed. An early exit starts a new exploration period; next quiz resumes at the next unseen question, rather than skipping unused questions. Incorrect answer reveals the correct choice or accepted text. Timeout also reveals the answer. Each question independently uses CSV time_seconds=10,20,30. 
 - Correct answer: 15 + floor(15 * (remaining time / allotted time)); max 30; captured server timestamp. Wrong or timed out: zero. Default score = cumulative coins earned + current block value bonus (wood 1 / stone 2 / gem 3, up to 30). Teacher may instead rank by earned coins or correct answers. Separately track quiz and field earnings.
 - Wood 1, stone 2, gem 3. Build only within assigned 4×4 plot, height 8 blocks. Remove your own block free, other player's block costs exactly 20. The attacker cannot attack another block for 8 seconds and the victim gets 8 seconds of protection from all attackers. Fixed platforms cannot be removed. 
 - Room under arenaRooms, own position/request only; teacher writes game, private deck, individual question/session, graded results. Requests processed serially by teacher; simultaneous claims cannot duplicate the same coin, or charge twice for the same deleted block. Students cannot write scores. Position updates every 400ms when moving.
 - The teacher must keep the browser tab available; this is a classroom game with client-reported movement, not a cheat-proof competitive server. Separate question deadlines and private per-student answer feedback. No personal information in CSV.
 - Firebase setup: merge arena-rules.json as rules.arenaRooms, preserving existing rooms/blockRooms. Dependency engine.mjs is the existing VocabCraft engine. Firebase SDK files are in ../typing-arena/.
-- Tests: node arena-test.mjs (71 assertions).
+- Tests: node arena-test.mjs (84 assertions).
+
+- On phones/tablets, automatic touch mode provides an analog movement stick, independent drag-to-look, jump, place, remove, material buttons and a collapsible ranking. Alternatively choose touch mode explicitly at the start screen. Portrait and landscape responsive layouts.

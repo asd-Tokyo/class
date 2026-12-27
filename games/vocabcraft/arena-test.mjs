@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,buildBonus,totalScore,beginQuestion,blockKey,sortedPlayers,plotOrigin} from './arena-core.mjs';
+import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,buildBonus,totalScore,stickVector,beginQuestion,blockKey,sortedPlayers,plotOrigin} from './arena-core.mjs';
 let tests=0;const ok=(c,m)=>{assert.ok(c,m);tests++};
 const csv=fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'),deck=parseArenaCSV(csv);
 ok(deck.length===15,'15 questions');ok(deck[0].seconds===10&&deck[1].seconds===20&&deck[2].seconds===30,'three durations');
@@ -40,7 +40,7 @@ for (const duration of [15000,30000,45000,60000,90000]){
 for(const manual of [false,true]){
  let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3,exploreMs:45000,manualReturn:manual}),ss={};
  stepClock(g,ss,deck,45000);
- for(let j=0;j<3;j++){let q=ss.a;applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+1251)}
+ for(let j=0;j<3;j++){let q=ss.a;applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+1251);if(manual&&j<2){ok(ss.a.phase==='feedback'&&ss.a.step===j+1,'manual feedback after every answer');let now=q.start+1300;applyAction(g,ss,deck,'a',{op:'next',seq:g.players.a.ack+1,id:ss.a.id,at:now},null,now)}}
  if(manual){ok(ss.a?.phase==='feedback'&&ss.a.step===3,'manual final feedback remains');let now=ss.a.advanceAt+20000;stepClock(g,ss,deck,now);ok(ss.a?.phase==='feedback','manual waits for button');applyAction(g,ss,deck,'a',{op:'next',seq:g.players.a.ack+1,id:ss.a.id,at:now},null,now);ok(!ss.a&&g.players.a.nextAt===now+45000,'manual restarts full exploration')}
  else ok(!ss.a,'automatic return')
 }
@@ -56,4 +56,20 @@ rm('a',o.x+1,11000);ok(gg.players.a.coins===60&&!!gg.blocks[blockKey(o.x+1,0,o.z
 rm('c',o.x+1,12000);ok(gg.players.c.coins===80&&!!gg.blocks[blockKey(o.x+1,0,o.z)],'victim protection across attackers');
 rm('a',o.x+1,18000);ok(gg.players.a.coins===40&&gg.players.b.buildValue===3,'attack available after 8s');
 ok(game.players.a.quizEarned>0&&game.players.a.fieldEarned>0,'quiz and field earnings separate');
+// Exiting after a question is allowed only in optional choice mode.
+let exit=initialGame({a:{name:'A',joined:0},b:{name:'B',joined:1}},0,{minutes:7,batchSize:5,exploreMs:45000,manualReturn:true}),qExit={};
+stepClock(exit,qExit,deck,45000);let aQ=qExit.a;
+applyAction(exit,qExit,deck,'a',{op:'next',seq:1,id:aQ.id,answer:'world',at:45001},null,45001);
+ok(qExit.a.phase==='question','cannot leave before answering');
+applyAction(exit,qExit,deck,'a',{op:'answer',seq:2,id:aQ.id,answer:'2',at:45002},null,45002);
+stepClock(exit,qExit,deck,48000);ok(qExit.a.phase==='feedback'&&qExit.a.step===1,'after first response, choice persists');
+applyAction(exit,qExit,deck,'a',{op:'next',seq:3,id:aQ.id,answer:'world',at:48001},null,48001);
+ok(!qExit.a&&exit.players.a.nextAt===93001,'exit resets exploration to full 45 seconds');ok(qExit.b!=null,'other student not affected');
+stepClock(exit,qExit,deck,93001);ok(qExit.a.step===1&&qExit.a.index===1,'next batch resumes first unseen question');
+let auto=initialGame({a:{name:'A',joined:0}},0,{minutes:7,batchSize:3,manualReturn:false}),aq={};stepClock(auto,aq,deck,45000);applyAction(auto,aq,deck,'a',{op:'answer',seq:1,id:aq.a.id,answer:'2',at:45001},null,45001);applyAction(auto,aq,deck,'a',{op:'next',seq:2,id:aq.a.id,answer:'world',at:45002},null,45002);ok(aq.a.phase==='feedback','automatic mode refuses exit');
+let z=stickVector(0,0);ok(z.right===0&&z.forward===0,'stick center');
+z=stickVector(3,3,45);ok(z.right===0&&z.forward===0,'deadzone');
+z=stickVector(0,-45);ok(z.forward===1&&z.right===0,'stick forward');
+z=stickVector(90,0);ok(z.right===1&&z.knobX===45,'stick clamp');
+z=stickVector(30,30,45);ok(z.right>0&&z.forward<0&&Math.hypot(z.right,z.forward)<1,'analog diagonal');
 console.log(tests+' assertions passed');

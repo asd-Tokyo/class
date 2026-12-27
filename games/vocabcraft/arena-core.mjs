@@ -37,12 +37,12 @@ export function spawnCoins(generation,blocks={},random=Math.random){
 }
 export function initialGame(members,now,settings){
  const exploreMs=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,manualReturn=!!settings.manualReturn,rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
- let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,nextAt:now+exploreMs});
+ let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
  return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{}}
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
- const p=game.players[uid],batch=previous?.batch??(p.batch+1),index=((batch-1)*game.batchSize+step-1)%deck.length,q=deck[index];
+ const p=game.players[uid],batch=previous?.batch??(p.batch+1),index=Number.isInteger(p.cursor)?p.cursor%deck.length:((batch-1)*game.batchSize+step-1)%deck.length,q=deck[index];p.cursor=(index+1)%deck.length;
  const start=at,deadline=Math.min(game.end,at+q.seconds*1000);
  p.batch=batch;p.nextAt=0;
  return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(q.type==='choice'?{options:q.options}:{})}
@@ -58,7 +58,7 @@ export function stepClock(game,sessions,deck,now){
  let changed=false;
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
-  if(s?.phase==='feedback'&&now>=s.advanceAt){if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else if(game.manualReturn){continue}else{sessions[uid]=null;p.nextAt=now+explorationMs(game)}changed=true;continue}
+  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=now+explorationMs(game)}changed=true;continue}
   if(!s&&p.nextAt>0&&now>=p.nextAt){sessions[uid]=beginQuestion(game,uid,deck,now);changed=true}
  }return changed
 }
@@ -78,7 +78,7 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   return true
  }
  if(req.op==='next'){
-  if(s?.phase==='feedback'&&s.id===req.id){if(s.step<s.total)sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);else{sessions[uid]=null;p.nextAt=now+explorationMs(game)}return true}
+  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'&&!game.manualReturn)return fail('途中離脱は設定されていません');if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=now+explorationMs(game)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
   return fail('次の問題に進めません')
  }
  if(s)return fail('問題に回答してください');
@@ -111,4 +111,12 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   delete game.blocks[k];p.feedback=cost?'相手ブロックを撤去 −20コイン':'自分のブロックを撤去';return true
  }
  return fail('不明な操作')
+}
+
+// Circular touch stick with a small dead zone and proportional speed.
+export function stickVector(dx,dy,radius=45,dead=.12){
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||radius<=0)return {right:0,forward:0,knobX:0,knobY:0};
+ const len=Math.hypot(dx,dy),m=Math.min(1,len/radius),knobScale=len?Math.min(1,radius/len):0;
+ const strength=m<=dead?0:(m-dead)/(1-dead),scale=len?strength/len:0;
+ return {right:dx*scale,forward:-dy*scale,knobX:dx*knobScale,knobY:dy*knobScale};
 }
