@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {parseArenaCSV,initialGame,spawnCoins,COIN_VALUE,platforms,stepClock,applyAction,reward,buildBonus,totalScore,stickVector,beginQuestion,blockKey,sortedPlayers,plotOrigin,terrainBounds,terrainSolid,safeRespawn,positionOk,FALL_LIMIT} from './arena-core.mjs';
 let tests=0;const ok=(c,m)=>{assert.ok(c,m);tests++};
 const csv=fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'),deck=parseArenaCSV(csv);
@@ -106,4 +107,17 @@ ok(!gs.a&&gate.players.a.nextAt===58000,'world return restarts selected interval
 applyAction(gate,gs,deck,'a',{op:'next',seq:7,id:gs.a.id,at:59000},null,59000);ok(gs.a.phase==='question'&&gs.a.index===1&&gs.a.deadline===79000,'resumes unseen question');
 stepClock(gate,gs,deck,gate.end);ok(gate.status==='finished'&&!gs.a&&!gs.b,'end clears all gates');
 let automatic=initialGame({a:{name:'A',joined:0}},0,{minutes:3,batchSize:3,quizStartMode:'auto',exploreMs:15000}),ats={};stepClock(automatic,ats,deck,15000);ok(ats.a.phase==='question'&&ats.a.start===15000,'automatic mode unchanged');
+// Test the actual browser event handlers against a minimal canvas/event fixture.
+const html=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8'),dragCode=html.slice(html.indexOf('// Free pointer:'),html.indexOf('function releaseStick'));
+let listeners={},turns=[],placed=0,removed=0,touchFixture=false,dragState={started:true,finished:false,show:false,mouseDrag:null},canvasFixture={addEventListener:(n,f)=>listeners[n]=f,classList:{add(){},remove(){}},setPointerCapture(){}},docFixture={pointerLockElement:null,querySelectorAll:()=>[]};
+vm.runInNewContext(dragCode,{cv:canvasFixture,state:dragState,document:docFixture,explorationOver:()=>false,initSound(){},touchMode:()=>touchFixture,mouse:(x,y)=>turns.push([x,y]),makeBlock:()=>placed++,removeBlock:()=>removed++,selectMat(){},$:()=>({}),lock(){}});
+const mouseEvent=(x,y,button=0,buttons=1,pointerType='mouse')=>({pointerId:1,clientX:x,clientY:y,button,buttons,pointerType,preventDefault(){}});
+listeners.pointermove(mouseEvent(100,100,0,0));ok(turns.length===0,'hover does not change view');
+listeners.pointerdown(mouseEvent(100,100));listeners.pointermove(mouseEvent(150,120));listeners.pointerup(mouseEvent(150,120,0,0));ok(turns.length===1&&placed===0,'drag turns view without placing');
+listeners.pointermove(mouseEvent(15,10,0,0));ok(turns.length===1,'reposition at edge does not change view');
+listeners.pointerdown(mouseEvent(15,10));listeners.pointermove(mouseEvent(65,10));listeners.pointerup(mouseEvent(65,10,0,0));ok(turns.length===2,'second drag continues direction');
+listeners.pointerdown(mouseEvent(40,40));listeners.pointerup(mouseEvent(40,40,0,0));ok(placed===1,'stationary left click places');
+listeners.pointerdown(mouseEvent(40,40,2,2));listeners.pointerup(mouseEvent(40,40,2,0));ok(removed===1,'stationary right click removes');
+touchFixture=true;listeners.pointerdown(mouseEvent(10,10,0,1,'touch'));listeners.pointermove(mouseEvent(35,20,0,1,'touch'));listeners.pointerup(mouseEvent(35,20,0,0,'touch'));ok(turns.length===3&&placed===1,'touch still drags without placing');
+touchFixture=false;docFixture.pointerLockElement=canvasFixture;listeners.pointerdown(mouseEvent(40,40));ok(placed===2,'locked left click places');
 console.log(tests+' assertions passed');
