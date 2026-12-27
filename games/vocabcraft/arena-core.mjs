@@ -50,9 +50,9 @@ export function spawnCoins(generation,blocks={},random=Math.random,holes={}){
  return Object.fromEntries(slots.map((p,i)=>['g'+generation+'c'+i,{...p,kind:kinds[i]}]))
 }
 export function initialGame(members,now,settings){
- const exploreMs=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,manualReturn=!!settings.manualReturn,rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
+ const exploreMs=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
- return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
+ return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -73,7 +73,11 @@ export function stepClock(game,sessions,deck,now){
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=now+explorationMs(game)}changed=true;continue}
-  if(!s&&p.nextAt>0&&now>=p.nextAt){sessions[uid]=beginQuestion(game,uid,deck,now);changed=true}
+  if(!s&&p.nextAt>0&&now>=p.nextAt){
+   if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};p.nextAt=0}
+   else sessions[uid]=beginQuestion(game,uid,deck,now);
+   changed=true
+  }
  }return changed
 }
 function nearCoin(pos,c){return Math.hypot(pos.x-c.x,pos.z-c.z)<=.86&&Math.abs(pos.y+.82-c.y)<=.60}
@@ -92,10 +96,11 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   return true
  }
  if(req.op==='next'){
+  if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'&&!game.manualReturn)return fail('途中離脱は設定されていません');if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=now+explorationMs(game)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
   return fail('次の問題に進めません')
  }
- if(s)return fail('問題に回答してください');
+ if(s||p.nextAt>0&&req.at>=p.nextAt)return fail('探索時間が終了しました');
  // Positions are written by the authenticated student, not scores. A collision claim
  // is checked against the recent shared position and the claimed location.
  const rp={x:req.px,y:req.py,z:req.pz};if(!positionOk(rp)||!positionOk(pos)||Math.abs(req.at-pos.at)>5000||Math.hypot(rp.x-pos.x,rp.y-pos.y,rp.z-pos.z)>2.5)return fail('位置の同期を待ってください');

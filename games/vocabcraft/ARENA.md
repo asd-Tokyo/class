@@ -1,4 +1,4 @@
-# VocabCraft Arena 2.3
+# VocabCraft Arena 2.4
 Existing VocabCraft / 3D classroom remain unchanged. Teacher: arena-host.html; student: arena.html.
 - 1 room up to 40 students; teacher keeps tab open. Login is anonymous and nickname only. 1/2/3/5/7 minutes.
 - 100 shared coins: 20 gold (3), 30 silver (2), 50 copper (1). Exactly one student may claim a coin. Twenty start on jump platforms. After the last claim, respawn exactly 100 coins, with a new generation of IDs. 
@@ -8,8 +8,10 @@ Existing VocabCraft / 3D classroom remain unchanged. Teacher: arena-host.html; s
 - Room under arenaRooms, own position/request only; teacher writes game, private deck, individual question/session, graded results. Requests processed serially by teacher; simultaneous claims cannot duplicate the same coin, or charge twice for the same deleted block. Students cannot write scores. Position updates every 400ms when moving.
 - The teacher must keep the browser tab available; this is a classroom game with client-reported movement, not a cheat-proof competitive server. Separate question deadlines and private per-student answer feedback. No personal information in CSV.
 - Firebase setup: merge arena-rules.json as rules.arenaRooms, preserving existing rooms/blockRooms. Dependency engine.mjs is the existing VocabCraft engine. Firebase SDK files are in ../typing-arena/.
-- Tests: node arena-test.mjs (96 assertions).
+- Tests: node arena-test.mjs (109 assertions).
 
 - On phones/tablets, automatic touch mode provides an analog movement stick, independent drag-to-look, jump, place, remove, material buttons and a collapsible ranking. Alternatively choose touch mode explicitly at the start screen. Portrait and landscape responsive layouts.
 
 - Desktop uses pointer-lock FPS look, with free-mouse look fallback without a held button. Touch drag retained. Confirmed gold, silver, copper pickups generate individually synthesized metallic effects; speaker toggle. Shared ground has three excavatable layers; right click/Q or touch Remove digs one exposed block. Platform foundations, built foundations and perimeter protected. Falling through triggers a sky respawn above nearby intact ground, movement paused until landing. Firebase rules widen only the arena position/request Y limits to -5 and terrain target Y to -3.
+
+- Teacher selects automatic quiz start (default) or T-key / tap start. In T mode the host enters a private ready gate after the selected exploration time; field coins and avatars/labels/map are hidden and gathering, building, movement are suspended. Press T or the Start Test button to begin the question and its own 10/20/30-second clock. Other students are independent; overall tournament timer continues. HUD displays Coins: N left and the countdown bar represents remaining exploration time. Existing Firebase rules already authorize the next request.

@@ -1,4 +1,4 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=4';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=5';
 import {firebase,access,roomCode} from './arena-network.mjs';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false;
@@ -15,13 +15,13 @@ function render(){
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 async function create(){
  await ready;f=await firebase();code=roomCode();r=access(f,code);const now=f.now();await r.set('meta',{owner:f.uid,created:now,expires:now+86400000,open:true});
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=4&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=5&room='+code;$('create').disabled=true;
  watch('members',v=>{members=v||{};render()});watch('positions',v=>positions=v||{});watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function start(){
  const m=await r.get('members')||{};if(!Object.keys(m).length||Object.keys(m).length>MAX)throw Error('参加人数は1〜40人です。');
  if(!source.length)throw Error('問題CSVを準備してください');
- deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:Number($('explore').value)*1000,manualReturn:$('returnMode').value==='manual',rankMode:$('rankMode').value});
+ deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:Number($('explore').value)*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value});
  await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};say('大会開始！');render()
 }
 function diff(old,next,oldS,nextS){
