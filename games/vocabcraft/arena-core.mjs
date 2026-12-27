@@ -1,5 +1,6 @@
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-export {escapeCSV,shuffle};
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=7';
+export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
 export const COIN_VALUE={gold:3,silver:2,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=45000, FEEDBACK_MS=1250, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z)=>Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=-24&&x<=23&&z>=-24&&z<=23&&y>=0&&y<=7;
@@ -12,8 +13,9 @@ export function parseArenaCSV(s){
  const original=parseCSV(s);if(original.length!==rows.length-1)throw Error('問題行を確認してください');
  return original.map((q,i)=>{const sec=Number(rows[i+1][c]);if(![10,20,30].includes(sec))throw Error((i+2)+'行目：time_seconds は10・20・30のいずれかです。');return {...q,seconds:sec}})
 }
-export const buildBonus=p=>Math.min(BUILD_BONUS_CAP,Math.max(0,p?.buildValue||0));
-export const totalScore=p=>(p?.earned||0)+buildBonus(p);
+export const buildBonus=p=>p?.expanded?Math.min(20,Math.floor(Math.max(0,p.buildValue||0)*.5)):Math.min(BUILD_BONUS_CAP,Math.max(0,p?.buildValue||0));
+export const totalScore=p=>p?.expanded?((p.quizEarned||0)+Math.floor((p.fieldEarned||0)*.4)+buildBonus(p)):((p?.earned||0)+buildBonus(p));
+export const canBuild=(g,p,x,y,z)=>own(p.plot,x,z)||(!!g.expansion&&z>=14&&z<=17&&x>=-22&&x<=22&&y<=3&&Object.values(g.blocks||{}).filter(b=>b.owner===p.uid&&b.z>=14&&b.z<=17).length<20);
 export function rankingValue(p,mode='score'){return mode==='earned'?p.earned||0:mode==='correct'?p.correct||0:totalScore(p)}
 export function sortedPlayers(players,mode='score'){return Object.entries(players||{}).sort((a,b)=>rankingValue(b[1],mode)-rankingValue(a[1],mode)||b[1].correct-a[1].correct||b[1].earned-a[1].earned||a[1].plot-b[1].plot)}
 export const explorationMs=g=>g.exploreMs||EXPLORE_MS;
@@ -50,29 +52,34 @@ export function spawnCoins(generation,blocks={},random=Math.random,holes={}){
  return Object.fromEntries(slots.map((p,i)=>['g'+generation+'c'+i,{...p,kind:kinds[i]}]))
 }
 export function initialGame(members,now,settings){
- const exploreMs=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
+ const configured=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,exploreMs=settings.expansion&&settings.minutes===1?Math.min(configured,25000):configured,manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
- return {status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
+ if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
+ return {...(settings.expansion?expansionInitial(now,settings):{}),status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
- const p=game.players[uid],batch=previous?.batch??(p.batch+1),index=Number.isInteger(p.cursor)?p.cursor%deck.length:((batch-1)*game.batchSize+step-1)%deck.length,q=deck[index];p.cursor=(index+1)%deck.length;
+ const p=game.players[uid],batch=previous?.batch??(p.batch+1);let index=Number.isInteger(p.cursor)?p.cursor%deck.length:((batch-1)*game.batchSize+step-1)%deck.length,review=false;
+ if(game.expansion){if(step===1)p.batchCorrect=0;p.questionCount=(p.questionCount||0)+1;const queue=p.reviewQueue||[];let k=queue.findIndex(v=>v.due<=p.questionCount&&v.index!==p.lastQuestion);if(k>=0){index=queue[k].index;queue.splice(k,1);review=true}p.reviewQueue=queue;p.lastQuestion=index}
+ if(!review)p.cursor=(index+1)%deck.length;const q=deck[index];
  const start=at,deadline=Math.min(game.end,at+q.seconds*1000);
  p.batch=batch;p.nextAt=0;
- return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(q.type==='choice'?{options:q.options}:{})}
+ return {phase:'question',id:'b'+batch+'q'+step,batch,step,total:game.batchSize,index,review,start,deadline,seconds:q.seconds,type:q.type,question:q.question,...(q.type==='choice'?{options:q.options}:{})}
 }
 export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
- const p=game.players[uid],q=deck[s.index],ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,s.deadline,at):0;
- if(!timeout)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
- return {...s,phase:'feedback',ok,reward:value,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+FEEDBACK_MS}
+ const p=game.players[uid],q=deck[s.index],ok=!timeout&&at>=s.start&&at<=s.deadline&&grade(q,answer),value=ok?reward(s.start,game.expansion?s.start+s.seconds*1000:s.deadline,at):0;
+ if(!timeout||game.expansion)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
+ if(game.expansion){p.reviewQueue=(p.reviewQueue||[]).filter(v=>v.index!==s.index);if(!ok)p.reviewQueue.push({index:s.index,due:(p.questionCount||0)+3});p.reviewQueue=p.reviewQueue.slice(-12)}
+ const extra=awardQuiz(p,game,s,ok,value,at);
+ return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+FEEDBACK_MS}
 }
 export function stepClock(game,sessions,deck,now){
  if(game.status!=='playing')return false;
  if(now>=game.end){game.status='finished';for(const uid of Object.keys(sessions))sessions[uid]=null;return true}
- let changed=false;
+ let changed=tickExpansion(game,now);
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
-  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=now+explorationMs(game)}changed=true;continue}
+  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=now+explorationMs(game);if(game.expansion)resetField(p)}changed=true;continue}
   if(!s&&p.nextAt>0&&now>=p.nextAt){
    if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};p.nextAt=0}
    else sessions[uid]=beginQuestion(game,uid,deck,now);
@@ -83,7 +90,7 @@ export function stepClock(game,sessions,deck,now){
 function nearCoin(pos,c){return Math.hypot(pos.x-c.x,pos.z-c.z)<=.86&&Math.abs(pos.y+.82-c.y)<=.60}
 function nearBlock(pos,b){return Math.hypot(pos.x-(b.x+.5),pos.y+1.62-(b.y+.5),pos.z-(b.z+.5))<=7.6}
 function overlap(pos,b){return Math.abs(pos.x-(b.x+.5))<.79&&Math.abs(pos.z-(b.z+.5))<.79&&pos.y<b.y+1&&pos.y+1.70>b.y}
-export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.random){
+export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.random,positions={}){
  const p=game.players[uid];if(!p||!req||!Number.isInteger(req.seq)||req.seq!==p.ack+1)return false;
  p.ack=req.seq;p.feedback='';const fail=m=>{p.feedback=m;return true};
  if(game.status!=='playing'||req.at>game.end||req.at>now+1000)return fail('大会終了');
@@ -97,27 +104,30 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  }
  if(req.op==='next'){
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
-  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'&&!game.manualReturn)return fail('途中離脱は設定されていません');if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=now+explorationMs(game)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
+  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'&&!game.manualReturn)return fail('途中離脱は設定されていません');if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=now+explorationMs(game);if(game.expansion)resetField(p)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
   return fail('次の問題に進めません')
  }
- if(s||p.nextAt>0&&req.at>=p.nextAt)return fail('探索時間が終了しました');
+ if(s||p.nextAt>0&&(req.at>=p.nextAt||game.expansion&&now>=p.nextAt))return fail('探索時間が終了しました');
  // Positions are written by the authenticated student, not scores. A collision claim
  // is checked against the recent shared position and the claimed location.
  const rp={x:req.px,y:req.py,z:req.pz};if(!positionOk(rp)||!positionOk(pos)||Math.abs(req.at-pos.at)>5000||Math.hypot(rp.x-pos.x,rp.y-pos.y,rp.z-pos.z)>2.5)return fail('位置の同期を待ってください');
  if(req.op==='pick'){
-  let c=game.coins?.[req.id];if(!validId(req.id)||!c||!nearCoin(rp,c))return fail('コインはすでに取得済みか、離れています');
+  if(game.expansion&&typeof req.id==='string'&&/^(shop:|pad:|loot:)/.test(req.id))return expansionAction(game,sessions,uid,req,rp,now,positions,fail);
+  let c=game.coins?.[req.id];if(!validId(req.id)||!c||!(nearCoin(rp,c)||(game.expansion&&active(p,'magnet',req.at)&&distance(rp,c)<=3&&Math.abs(rp.y+.82-c.y)<=.85)))return fail('コインはすでに取得済みか、離れています');
   if(p.lastPick&&req.at-p.lastPick<350)return fail('少し待ってください');
-  let value=COIN_VALUE[c.kind];delete game.coins[req.id];p.lastPick=req.at;p.coins+=value;p.earned+=value;p.fieldEarned=(p.fieldEarned||0)+value;p.picked++;p.feedback=(c.kind==='gold'?'金':c.kind==='silver'?'銀':'銅')+'コイン +'+value;
+  let value=COIN_VALUE[c.kind];if(game.expansion){if((p.fieldRound||0)>=FIELD_CAP)return fail('探索報酬上限：次のクイズへ');if(active(p,'double',req.at)||game.event?.kind==='DOUBLE TIME'&&game.event.end>req.at)value*=2;if(game.event?.kind==='GOLD RUSH'&&game.event.end>req.at&&c.kind==='gold')value+=2;value=fieldAward(p,value)}else{p.coins+=value;p.earned+=value;p.fieldEarned=(p.fieldEarned||0)+value}delete game.coins[req.id];p.lastPick=req.at;p.picked++;p.feedback=(c.kind==='gold'?'金':c.kind==='silver'?'銀':'銅')+'コイン +'+value;
   if(!Object.keys(game.coins).length){game.generation++;game.coins=spawnCoins(game.generation,game.blocks,random,game.holes);p.feedback+=' · 100枚復活！'}return true
  }
  if(req.op==='place'){
   const b={x:req.x,y:req.y,z:req.z,owner:uid,type:req.type},k=blockKey(b.x,b.y,b.z);
-  if(!bounds(b.x,b.y,b.z)||!own(p.plot,b.x,b.z)||!MATERIAL_COST[b.type]||fixed(b.x,b.y,b.z)||game.blocks?.[k]||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
+  if(!bounds(b.x,b.y,b.z)||!canBuild(game,p,b.x,b.y,b.z)||!MATERIAL_COST[b.type]||fixed(b.x,b.y,b.z)||game.blocks?.[k]||game.barriers?.[k]||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
   if((b.y>0||!terrainSolid(game.holes,b.x,-1,b.z))&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(b.x+dx,b.y+dy,b.z+dz)||game.blocks?.[blockKey(b.x+dx,b.y+dy,b.z+dz)]))return fail('隣接ブロックが必要です');
   // Prevent sealing an uncollected floating coin inside a block.
   if(Object.values(game.coins||{}).some(c=>Math.floor(c.x)===b.x&&Math.floor(c.y)===b.y&&Math.floor(c.z)===b.z))return fail('コインのある場所には置けません');
   if(p.coins<MATERIAL_COST[b.type])return fail('コインが足りません');
-  p.coins-=MATERIAL_COST[b.type];p.built++;p.buildValue=(p.buildValue||0)+MATERIAL_COST[b.type];game.blocks??={};game.blocks[k]=b;p.feedback='ブロック設置';return true
+  p.coins-=MATERIAL_COST[b.type];p.built++;p.buildValue=(p.buildValue||0)+MATERIAL_COST[b.type];game.blocks??={};game.blocks[k]=b;p.feedback='ブロック設置';
+  if(game.expansion&&p.built>=8&&!p.beacon&&Object.values(game.blocks).some(v=>v.owner===uid&&v.y>=2)){p.beacon=true;p.feedback+=' · ビーコン完成！ +'+fieldAward(p,6)}
+  if(game.expansion&&game.event?.kind==='BUILD CHALLENGE'&&game.event.end>req.at){if(p.buildEvent!==game.event.id){p.buildEvent=game.event.id;p.buildEvents=[]}p.buildEvents??=[];if(!p.buildEvents.includes(k))p.buildEvents.push(k);if(p.buildEvents.length===3&&!p.buildClaim?.[game.event.id]){p.buildClaim={[game.event.id]:true};p.feedback+=' · 建築ミッション +'+fieldAward(p,5)}}return true
  }
  if(req.op==='remove'){
   // Terrain is shared, and removal is validated by the authoritative host.
@@ -128,18 +138,51 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
    if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
    // Require an exposed face so buried layers cannot be removed remotely.
    if(![[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>b.y+dy>=0||((b.y+dy)>=-GROUND_DEPTH&&!terrainSolid(game.holes,b.x+dx,b.y+dy,b.z+dz))))return fail('先に表面を掘ってください');
-   game.holes[k]=b;p.lastDig=req.at;p.feedback='地面を掘削';return true;
+   game.holes[k]=b;p.lastDig=req.at;p.feedback='地面を掘削';if(game.expansion){const mineral=mineKind(b.x,b.y,b.z,game.mineSalt);if(mineral){const value=fieldAward(p,mineral==='gem'?5:3);p.feedback+=' · '+(mineral==='gem'?'宝石':'金鉱')+' +'+value;p.mined=(p.mined||0)+1}}return true;
   }
   const k=blockKey(req.x,req.y,req.z),b=game.blocks?.[k];if(!b||!nearBlock(rp,b))return fail('撤去できません');
   const cost=b.owner===uid?0:REMOVE_COST;if(p.coins<cost)return fail('相手のブロック撤去には20コイン必要です');
   const victim=game.players[b.owner];
+  if(cost&&game.expansion){if(!game.sabotage)return fail('妨害は無効です');if(sessions[b.owner]||victim?.nextAt<=now)return fail('クイズ中の相手は保護されています');if(active(victim,'shield',now))return fail('シールドで保護されています');if((p.lastAttackAt||0)&&req.at-p.lastAttackAt<15000||victim?.lastHitAt!=null&&req.at-victim.lastHitAt<15000)return fail('15秒間の妨害保護中です')}
   if(cost&&p.lastAttackAt!=null&&req.at-p.lastAttackAt<ATTACK_COOLDOWN_MS)return fail('相手ブロックの撤去は8秒間隔です');
   if(cost&&victim?.lastHitAt!=null&&req.at-victim.lastHitAt<DEFENSE_COOLDOWN_MS)return fail('相手は8秒間の建築保護中です');
   p.coins-=cost;if(cost){p.removed++;p.lastAttackAt=req.at;if(victim)victim.lastHitAt=req.at}
   if(victim){victim.built=Math.max(0,victim.built-1);victim.buildValue=Math.max(0,(victim.buildValue||0)-(MATERIAL_COST[b.type]||0))}
-  delete game.blocks[k];p.feedback=cost?'相手ブロックを撤去 −20コイン':'自分のブロックを撤去';return true
+  if(cost&&game.expansion&&victim)victim.repairBlock=b;delete game.blocks[k];p.feedback=cost?'相手ブロックを撤去 −20コイン':'自分のブロックを撤去';return true
  }
  return fail('不明な操作')
+}
+
+function expansionAction(g,sessions,uid,req,rp,now,positions,fail){
+ const p=g.players[uid],id=req.id,at=req.at;
+ if(id.startsWith('loot:')){
+  const k=id.slice(5),c=g.loot?.[k];if(!c||c.until&&c.until<=now||!nearCoin(rp,lootPosition(c,req.at)))return fail('宝箱に近づいてください');
+  if((p.fieldRound||0)>=FIELD_CAP)return fail('探索報酬上限：次のクイズへ');const value=fieldAward(p,c.value);delete g.loot[k];p.treasures=(p.treasures||0)+1;p.feedback=(c.kind==='gold'||c.kind==='moving'?'イベントコイン！ +':'宝箱発見！ +')+value;return true;
+ }
+ if(id.startsWith('pad:')){
+  const q=PADS.find(p=>p.id===id.slice(4));if(!q||distance(q,rp)>.9||Math.abs(q.y-rp.y)>.6)return fail('台に乗ってください');if(p.padAt!=null&&at-p.padAt<3500)return fail('台は充電中です');
+  p.padAt=at;if(q.kind==='jump')p.launch={seq:req.seq,at};else{const d=PADS.find(v=>v.kind==='portal'&&v.id!==q.id);p.warp={seq:req.seq,x:d.x,y:d.y,z:d.z}}p.feedback=q.kind==='jump'?'ジャンプ台！':'ポータル移動';return true
+ }
+ if(!g.shopEnabled)return fail('ショップは無効です');
+ const parts=id.split(':'),name=parts[1],item=Object.hasOwn(SHOP,name)?SHOP[name]:null;if(!item)return fail('不明なアイテム');if(item.attack&&!g.sabotage)return fail('妨害は無効です');if(p.shopAt!=null&&at-p.shopAt<1500)return fail('アイテムは1.5秒間隔です');if(active(p,name,now))return fail('使用中です');
+ let cost=p.voucher===name?0:item.cost;if(p.coins<cost)return fail('コインが足りません');
+ let target=null,barrier=null,repair=null;
+ if(['slow','smoke','ice'].includes(name)){
+  if(p.lastAttackAt!=null&&at-p.lastAttackAt<15000)return fail('妨害は15秒間隔です');
+  target=Object.entries(positions).filter(([id,v])=>id!==uid&&g.players[id]&&positionOk(v)&&now-v.at<5000&&!sessions[id]&&g.players[id].nextAt>now&&distance(v,rp)<=6&&Math.abs(v.y-rp.y)<3&&!active(g.players[id],'shield',now)&&(g.players[id].lastHitAt==null||at-g.players[id].lastHitAt>=15000)).sort((a,b)=>distance(a[1],rp)-distance(b[1],rp))[0];
+  if(!target)return fail('6m以内に妨害可能な相手がいません');
+ }
+ if(name==='barrier'){
+  if(p.lastAttackAt!=null&&at-p.lastAttackAt<15000)return fail('妨害は15秒間隔です');
+  const [x,y,z]=parts.slice(2).map(Number);barrier={x,y,z,owner:uid,until:now+item.ms};const k=blockKey(x,y,z);
+  if(!bounds(x,y,z)||y!==0||!nearBlock(rp,barrier)||overlap(rp,barrier)||!terrainSolid(g.holes,x,-1,z)||fixed(x,y,z)||g.blocks?.[k]||g.barriers?.[k]||Object.values(g.players).some(v=>own(v.plot,x,z))||Object.values(positions).some(v=>positionOk(v)&&overlap(v,barrier))||Object.values(g.coins||{}).some(c=>Math.floor(c.x)===x&&Math.floor(c.z)===z))return fail('共有エリアの空いた地面を狙ってください');
+ }
+ if(name==='repair'){repair=p.repairBlock;const k=repair&&blockKey(repair.x,repair.y,repair.z);if(!repair||g.blocks?.[k]||g.barriers?.[k]||!nearBlock(rp,repair)||overlap(rp,repair)||Object.values(positions).some(v=>positionOk(v)&&overlap(v,repair)))return fail('修復可能なブロックに近づいてください');if(repair.y===0&&!terrainSolid(g.holes,repair.x,-1,repair.z)||repair.y>0&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(repair.x+dx,repair.y+dy,repair.z+dz)||g.blocks?.[blockKey(repair.x+dx,repair.y+dy,repair.z+dz)]))return fail('修復には足場が必要です')}
+ p.coins-=cost;if(cost===0)p.voucher=null;p.shopAt=at;p.feedback=item.name+(cost?' −'+cost+'コイン':' 無料券');
+ if(target){const v=g.players[target[0]];v.effects??={};v.effects[name]=now+item.ms;v.lastHitAt=at;p.lastAttackAt=at;p.feedback+=' → '+v.name}
+ else if(barrier){g.barriers??={};g.barriers[blockKey(barrier.x,barrier.y,barrier.z)]=barrier;p.lastAttackAt=at}
+ else if(repair){g.blocks[blockKey(repair.x,repair.y,repair.z)]=repair;p.built++;p.buildValue+=MATERIAL_COST[repair.type];p.repairBlock=null}
+ else{p.effects??={};p.effects[name]=now+item.ms}return true;
 }
 
 // Circular touch stick with a small dead zone and proportional speed.

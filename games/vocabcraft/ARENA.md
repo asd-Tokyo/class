@@ -17,3 +17,14 @@ Existing VocabCraft / 3D classroom remain unchanged. Teacher: arena-host.html; s
 - Teacher selects automatic quiz start (default) or T-key / tap start. In T mode the host enters a private ready gate after the selected exploration time; field coins and avatars/labels/map are hidden and gathering, building, movement are suspended. Press T or the Start Test button to begin the question and its own 10/20/30-second clock. Other students are independent; overall tournament timer continues. HUD displays Coins: N left and the countdown bar represents remaining exploration time. Existing Firebase rules already authorize the next request.
 
 - Desktop mouse look 2.4.1: drag only while pressing a mouse button; release, recenter, and drag again at the screen edge. A stationary left/right click places/removes blocks; dragging does not. The 視点固定 button enables pointer lock for unlimited 360-degree movement; ESC returns to drag mode. Touch controls remain continuous drag.
+
+## 3.0 (2026-12-28)
+- 教員画面：5分標準、探索45秒標準、1分大会のみ探索最大25秒。既存の3/4/5問、CSVの10/20/30秒、Tキー待機、任意の途中離脱を維持。
+- 100枚の通常コイン（金20×3、銀30×2、銅50×1）を共有・全消費時再生成。宝箱・鉱脈・イベント報酬は別枠。探索の獲得コインは1探索18枚まで。
+- ショップ11種（Fキー／ボタン）：速度、ジャンプ、磁石、レーダー、シールド、ダブル、スロー、煙、氷、バリア、リペア。妨害OFFの場合は攻撃・他者の建築撤去禁止。攻撃・被攻撃の間隔15秒、クイズ中とシールド中の相手を保護。攻撃失敗は課金しない。
+- 地下2・3層の決定的鉱脈（重複採掘不可）、共有宝箱4個、ジャンプ台2個、対になるポータル2個、南側青い共有建築帯。宝箱は30秒ごとに再配置。
+- 18秒からイベント開始、30秒間隔で12秒間開催：GOLD RUSH（追加金コイン・移動金）、TREASURE HUNT（レア宝箱）、LOW GRAVITY、DOUBLE TIME、BUILD CHALLENGE（異なる3箇所に設置）。8個以上かつ高さ3段でビーコンボーナス1回。
+- 正解15〜30枚、連続3問+5・5問+10（重複時+10）、誤答の復習+3、全問正解で無料券。総合＝クイズ累計＋探索獲得40%（整数）＋現存建築価値50%（最大20）。教員はショップ・妨害・イベントを選択可能。
+- ニックネームは半角4桁＋英字から始まる半角英数字（例0129ren）。ルームコードは半角英数字12桁、小文字を大文字化。
+- 追加の操作は既存の pick 操作の名前空間 (shop:/pad:/loot:) でホストが検証して処理するため、公開済みFirebaseルールの変更は不要。旧版ルームには追加操作を適用しない。
+- 新規ロジックテスト arena-expansion-test.mjs、既存回帰 arena-test.mjs。
