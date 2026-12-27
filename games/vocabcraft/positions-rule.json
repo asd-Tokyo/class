@@ -1,0 +1,8 @@
+{
+  ".read": "auth != null && (root.child('blockRooms/'+$code+'/members/'+auth.uid).exists() || root.child('blockRooms/'+$code+'/meta/owner').val() === auth.uid)",
+  "$uid": {
+    ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('blockRooms/'+$code+'/members/'+$uid).exists() && root.child('blockRooms/'+$code+'/world/'+$uid).exists() && root.child('blockRooms/'+$code+'/state/status').val() === 'playing' && root.child('blockRooms/'+$code+'/state/end').val() >= now && root.child('blockRooms/'+$code+'/meta/expires').val() > now))",
+    ".validate": "newData.hasChildren(['x','y','z','at']) && newData.child('x').isNumber() && newData.child('x').val() >= -25 && newData.child('x').val() <= 25 && newData.child('y').isNumber() && newData.child('y').val() >= 0 && newData.child('y').val() <= 12 && newData.child('z').isNumber() && newData.child('z').val() >= -25 && newData.child('z').val() <= 25 && newData.child('at').isNumber() && newData.child('at').val() >= now-5000 && newData.child('at').val() <= now+5000",
+    "x": {}, "y": {}, "z": {}, "at": {}, "$other": {".validate": false}
+  }
+}
