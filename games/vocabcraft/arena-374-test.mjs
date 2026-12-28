@@ -32,7 +32,7 @@ await get('roster').children[0].onclick();ok(!!state.members.a,'direct active cl
 const playerHTML=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8');
 const code=playerHTML.slice(playerHTML.indexOf('let fb=null,r=null;'),playerHTML.indexOf('const CHUNK=16'));
 const db={meta:{owner:'teacher',open:true,expires:200000}},subs={},form={},elems={};
-const el=id=>elems[id]??={value:'',textContent:'',disabled:false,focus(){this.focused=true}};
+const el=id=>elems[id]??={value:'',textContent:'',disabled:false,replaceChildren(...v){this.children=v},focus(){this.focused=true}};
 const room='ABCDEFGHJKLM',uid='a';
 const playerNet={online:false,demo:false,joining:false,subs:[]};
 let resets=0;
