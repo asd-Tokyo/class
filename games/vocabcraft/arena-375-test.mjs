@@ -39,7 +39,7 @@ for(const manualReturn of [false,true]){
 }
 const elem={},el=id=>elem[id]??={hidden:false,disabled:false,focus(){},textContent:''};el('shopPanel').hidden=true;
 let now=t,sent=[],sound=[],state={started:true,finished:false,show:false,x:0,y:0,z:0},g=game({encounters:true}),net={game:g,world:g.players,uid:'a',positions:{b:{x:1,y:0,z:0,at:now}},pending:0};
-const c=vm.createContext({net,state,$:el,serverNow:()=>now,duelFor,activeMonsters,active,RULES,explorationOver:()=>false,encounterBlocked:()=>false,peers:()=>[{id:'b',name:'Bob',...net.positions.b}],clearInputs(){},unlock(){},closeShop(){el('shopPanel').hidden=true},initSound(){},sendAction:(op,extras)=>sent.push([op,extras]),effectsOn:true,audioCtx:null});
+const c=vm.createContext({net,state,$:el,serverNow:()=>now,duelFor,activeMonsters,active,RULES,explorationOver:()=>false,encounterBlocked:()=>false,rawPeers:()=>[{id:'b',name:'Bob',...net.positions.b}],clearInputs(){},unlock(){},closeShop(){el('shopPanel').hidden=true},initSound(){},sendAction:(op,extras)=>sent.push([op,extras]),effectsOn:true,audioCtx:null});
 const src=html.slice(html.indexOf('function incomingDuel(){'),html.indexOf('function endClass(){'));vm.runInContext(src,c);vm.runInContext('duelSound=k=>notifySound(k)',vm.createContext({...c,notifySound:k=>sound.push(k)})); // overwrite below in original realm
 c.notifySound=k=>sound.push(k);vm.runInContext('duelSound=k=>notifySound(k)',c);
 const render=()=>{c.now=now;vm.runInContext('renderEncounters(now)',c)};
@@ -57,15 +57,15 @@ net.quiz={phase:'question',id:'b1q2',previousFeedbackId:'b1q1',previousFeedbackU
 vm.runInContext('flushWorldReturn()',c);ok(sent.length===1,'no duplicate world request');
 ok(html.includes("else if(e.code==='KeyN'")||html.includes("if(e.code==='KeyN')"),'keyboard available');
 
-const peerSrc=html.slice(html.indexOf('function peers(t)'),html.indexOf('const coinColors'));
+const peerSrc=html.slice(html.indexOf('function rawPeers(t)'),html.indexOf('const coinColors'));
 const heartbeatSrc=html.slice(html.indexOf('let heartbeatTimer=null;'),html.indexOf('function onlineTick(t)'));
 let tickFn,clearCount=0,writes=[],perf=10000,watchScope=[],position={x:0,y:0,z:0};
 const hbNet={online:true,demo:false,uid:'a',world:g.players,game:g,positions:{b:{x:1,y:0,z:0,at:now-14000}},lastSent:0,sentAt:0,lastPos:'',pending:0,subs:watchScope};
 const hbState={started:true,finished:false};
 const hc=vm.createContext({net:hbNet,state:hbState,serverNow:()=>now,explorationOver:()=>false,performance:{now:()=>perf},pos:()=>position,fb:{d:{serverTimestamp:()=>now}},r:{set:async(path,data)=>writes.push({path,data})},document:{addEventListener(){}},setInterval(fn,ms){tickFn=fn;assert.equal(ms,2500);return 1},clearInterval(){clearCount++},toast(){}});
 vm.runInContext(peerSrc+'\n'+heartbeatSrc,hc);
-ok(vm.runInContext('peers(0).length===1',hc),'14-second stale position still visible');
-hbNet.positions.b.at=now-30001;ok(vm.runInContext('peers(0).length===0',hc),'30-second stale position removed');
+ok(vm.runInContext('rawPeers(0).length===1',hc),'14-second stale position still visible');
+hbNet.positions.b.at=now-30001;ok(vm.runInContext('rawPeers(0).length===0',hc),'30-second stale position removed');
 vm.runInContext('startPositionHeartbeat()',hc);tickFn();ok(writes.length===1&&writes[0].path==='positions/a','background timer publishes independently of render');
 perf+=2500;tickFn();ok(writes.length===2,'stationary heartbeat');
 hbNet.pending=1;perf+=2500;tickFn();ok(writes.length===2,'pending atomic request position not overwritten');

@@ -46,7 +46,7 @@ async function setup(){
  const service={uid,now:()=>100000,d:{ref:()=>({}),onValue:()=>()=>{},onDisconnect:()=>({cancel:async()=>{},remove:async()=>{}})}};
  const ref={get:async p=>{reads.push(p);return data[p]},set:async(p,v)=>{writes.push(p);data[p]=v},watch:(p,cb)=>{subscribed.push(p);watchers[p]=cb;return()=>unsubscribed.push(p)},remove:async p=>delete data[p],ref:()=>({})};
  let resets=0;
- const c=vm.createContext({net,$:get,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},stopPositionHeartbeat(){},toast(){},syncGame(v){net.game=v;vm.runInContext('clearLobbyRoster()',c)},syncQuiz(){},endClass(){vm.runInContext('clearLobbyRoster()',c)},reset(){resets++;vm.runInContext('leaveOnline()',c)},document:{createElement:node},console});
+ const c=vm.createContext({net,$:get,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},peerVisual:{clear(){}},stopPositionHeartbeat(){},toast(){},syncGame(v){net.game=v;vm.runInContext('clearLobbyRoster()',c)},syncQuiz(){},endClass(){vm.runInContext('clearLobbyRoster()',c)},reset(){resets++;vm.runInContext('leaveOnline()',c)},document:{createElement:node},console});
  vm.runInContext(playerSrc,c);ok(get('lobbyRoster').hidden&&!subscribed.includes('lobbyRoster'),'before joining no roster read and hidden');
  get('room3d').value=room;get('nick3d').value=name;await vm.runInContext('joinClass({preventDefault(){}})',c);
  ok(writes.includes('members/'+uid)&&subscribed.includes('lobbyRoster')&&!get('lobbyRoster').hidden,'successful join subscribes to names only');
@@ -64,4 +64,4 @@ ok(rules.lobbyRoster['.write'].includes("meta/owner').val() === auth.uid")&&rule
 ok(!rules.members['.read'].includes("members/'+auth.uid"),'raw member collection owner-only unchanged');
 if(pub){const full=JSON.parse(fs.readFileSync(new URL('./database.rules.json',import.meta.url),'utf8'));ok(JSON.stringify(full.rules.arenaRooms.$code.lobbyRoster)===JSON.stringify(rules.lobbyRoster),'public complete rules match isolated branch')}
 ok(html.indexOf('id="join3d"')<html.indexOf('id="lobbyRoster"')&&html.indexOf('id="lobbyRoster"')<html.indexOf('id="joinStatus"'),'roster directly below join button');
-console.log(n+' v3.7.7 roster, lifecycle and privacy assertions passed');
+console.log(n+' v3.7.8 roster, lifecycle and privacy assertions passed');
