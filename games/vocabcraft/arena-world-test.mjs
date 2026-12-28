@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {initialGame,applyAction,worldSolid,worldTerrainSolid,baseLandmark,blockKey,platforms,plotOrigin,own,safeRespawn,spawnCoins,availablePads,canBuild,parseArenaCSV} from './arena-core.mjs?v=8';
-import {LANDMARKS,LANDMARK_BLOCKS,TRAMPOLINES,WORLD_VERSION,riverCell,trampolineLaunch,stepTrampoline,TRAMPOLINE_RANGE} from './arena-world.mjs?v=8';
+import {LANDMARKS,LANDMARK_BLOCKS,TRAMPOLINES,WORLD_VERSION,riverCell,trampolineLaunch,stepTrampoline,TRAMPOLINE_RANGE,landmarkBlocks,landmarks,worldLimits,trampolines,hillHeight,riverCenter,worldArea} from './arena-world.mjs?v=8';
 import fs from 'node:fs';
 let n=0;const check=(ok,msg)=>{assert.ok(ok,msg);n++};
-const teachers={a:{name:'0129ren',joined:0},b:{name:'0130kai',joined:1}},opts={minutes:5,batchSize:3,exploreMs:45000,expansion:true,worldVersion:WORLD_VERSION};
+const teachers={a:{name:'0129ren',joined:0},b:{name:'0130kai',joined:1}},opts={minutes:5,batchSize:3,exploreMs:45000,expansion:true,worldVersion:1};
 const g=initialGame(teachers,1000,opts),legacy=initialGame(teachers,1000,{...opts,worldVersion:0}),deck=parseArenaCSV(fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'));
 check(g.worldVersion===1&&Object.keys(g.blocks).length===0&&Object.keys(g.holes).length===0,'deterministic stock world uses no initial network geometry');
 check(LANDMARKS.length===5&&LANDMARK_BLOCKS.length>400,'five substantive landmarks');
@@ -38,3 +38,33 @@ const seq=g.players.a.launch.seq;
 req('a','pick',0,0,0,{id:'pad:'+TRAMPOLINES[1].id},{x:0,y:0,z:0,at:0});check(g.players.a.launch.seq===seq,'remote trampoline activation denied');
 let launch=trampolineLaunch(tr,1,0),pos={x:tr.x,y:tr.y,z:tr.z},flight=launch;for(let i=0;i<200&&flight;i++){pos=stepTrampoline(pos,flight,.05,(x,y,z)=>y<0||x>-17);flight=pos.flight}check(!flight&&pos.x<=-17&&pos.y>0,'wall collision terminates flight before passing through');
 console.log(n+' world assertions passed; '+LANDMARK_BLOCKS.length+' stock block cubes');
+
+// Version 2 deterministic layout and voxel access. These geometry checks do not
+// require a browser or Firebase and keep the old v1 checks above intact.
+const large={worldVersion:2,holes:{}},V2=landmarkBlocks(large),areas=landmarks(large);
+check(WORLD_VERSION===2&&worldLimits(large).min===-80&&worldLimits(large).max===79&&worldLimits(g).min===-25,'160×160 new world, 50×50 legacy');
+check(V2.length>20000&&landmarkBlocks(g).length===587,'stock geometry generated separately per version');
+for(const name of ['mall','castle']){const oldCount=LANDMARK_BLOCKS.filter(b=>b.area===name).length,newCount=V2.filter(b=>b.area===name).length;check(newCount>=10*oldCount,name+' at least tenfold scale');}
+check(V2.every(b=>b.x>=-79&&b.x<=78&&b.z>=-79&&b.z<=78&&b.y>=0&&b.y<=48),'large landmarks inside editable bounds');
+check(V2.every(b=>Array.from({length:40},(_,i)=>i).every(i=>!own(i,b.x,b.z))),'large world preserves central 40 plots');
+check(hillHeight(-52,2)===24&&hillHeight(-77,2)===0&&hillHeight(-27,2)===0,'broad 24-block summit and gradual hill boundaries');
+let steep=0;for(let x=-77;x< -27;x++)for(let z=-27;z<31;z++)steep=Math.max(steep,Math.abs(hillHeight(x,z)-hillHeight(x+1,z)),Math.abs(hillHeight(x,z)-hillHeight(x,z+1)));check(steep===1,'hill climbable via one-block steps');
+check(V2.filter(b=>b.area==='mountain'&&b.y===23).length>0,'high summit is actual blocking geometry');
+for(let z=-80;z<=79;z++){const c=riverCenter(z);check(riverCell(c-13,z,large)&&riverCell(c+13,z,large)&&!riverCell(c-14,z,large)&&!riverCell(c+14,z,large),'27-wide continuous river row '+z);}
+check(!riverCell(20,0,large)&&!riverCell(0,0,large),'river leaves plots untouched');
+const stock=(x,y,z)=>baseLandmark(large,x,y,z),top=(x,z)=>{for(let y=48;y>=0;y--)if(stock(x,y,z))return y;return -1};
+for(const z of [-25,25]){
+ let last=top(29,z);for(let x=30;x<=67;x++){let y=top(x,z);check(Math.abs(y-last)<=1,'bridge walkable step '+x+','+z);if(x<=66)check(stock(x,y,z)?.area==='bridge'&&!stock(x,y+1,z)&&!stock(x,y+2,z),'bridge headroom');last=y;}
+ const c=riverCenter(z);check(stock(c,top(c,z),z)&&stock(c-13,top(c-13,z),z)&&stock(c+13,top(c+13,z),z),'bridge reaches both river banks');
+}
+check(!stock(-22,1,-24)&&!stock(-22,2,-24)&&!stock(-22,3,-24),'mall wide entrance');
+check(!stock(-22,1,-40)&&!stock(-22,2,-40)&&!stock(-22,3,-40)&&!stock(-22,6,-40),'mall open atrium ground-to-roof');
+check(stock(-16,6,-30)&&!stock(-16,7,-30)&&!stock(-16,8,-30),'mall usable upper floor');
+check(stock(-33,1,-29)&&stock(-33,4,-32)&&stock(-33,7,-35),'mall stair rises between floors');
+check(!stock(16,1,-29)&&!stock(16,2,-30)&&!stock(16,3,-29),'castle outer gate traversable');
+check(!stock(16,1,-37)&&!stock(16,2,-37)&&stock(16,5,-38),'castle keep entrance and second storey');
+check(stock(5,19,-55)&&stock(28,19,-32),'four tower flags rise above curtain walls');
+check(trampolines(large).length===8&&trampolines(large).every(p=>!stock(Math.floor(p.x),0,Math.floor(p.z))&&!riverCell(Math.floor(p.x),Math.floor(p.z),large)),'eight unobstructed trampolines on dry ground');
+check(!!worldArea(-52,2,large)&&!!worldArea(-22,-40,large)&&worldArea(48,-25,large)?.id==='bridge','version-specific public editable areas');
+const removable=V2.find(b=>b.area==='mall'&&b.y===1);check(!!stock(removable.x,removable.y,removable.z),'large map stock accessible');large.holes[blockKey(removable.x,removable.y,removable.z)]={x:removable.x,y:removable.y,z:removable.z};check(!stock(removable.x,removable.y,removable.z)&&landmarkBlocks(large).length===V2.length,'sparse stock deletion tombstone without changing deterministic geometry');
+console.log('All '+n+' world assertions passed; large map '+V2.length+' stock cubes');
