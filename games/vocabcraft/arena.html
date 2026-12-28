@@ -427,5 +427,5 @@ $('shopButton').onclick=toggleShop;$('shopClose').onclick=closeShop;document.add
 $('nick3d').addEventListener('input',e=>{e.target.value=cleanNickname(e.target.value)});$('room3d').addEventListener('input',e=>{e.target.value=cleanCode(e.target.value)});
 $('joinForm').onsubmit=joinClass;
 try{const query=new URLSearchParams(location.search);if(query.get('room'))$('room3d').value=cleanCode(query.get('room'))}catch{}
-try{if(gl){setupGL()}else if(fallback){$('brand').querySelector('small').textContent='ARENA 3.2 · SOFTWARE 3D'}else throw Error('Canvas描画を利用できません。');reset();requestAnimationFrame(loop)}catch(e){$('error').textContent=e.message;$('play').disabled=true}
+try{if(gl){setupGL()}else if(fallback){$('brand').querySelector('small').textContent='ARENA 3.3 · SOFTWARE 3D'}else throw Error('Canvas描画を利用できません。');reset();requestAnimationFrame(loop)}catch(e){$('error').textContent=e.message;$('play').disabled=true}
 </script></body></html>
