@@ -1,8 +1,10 @@
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor} from './arena-encounters.mjs?v=11';
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=10';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=10';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=11';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=11';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
+export {duelActive,duelFor};
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
 export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=90000, FEEDBACK_MS=4000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
@@ -79,7 +81,7 @@ export function initialGame(members,now,settings){
  const exploreMs=configured===0?0:Math.min(configured,minutes===1?25000:minutes*60000-25000),manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
- const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);return game
+ const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -97,11 +99,11 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
  const extra=awardQuiz(p,game,s,ok,value,at);
  return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+feedbackDelay(game)}
 }
-export function stepClock(game,sessions,deck,now){
+export function stepClock(game,sessions,deck,now,positions={}){
  if(game.status!=='playing')return false;
  if(now>=game.end){game.status='finished';for(const uid of Object.keys(sessions))sessions[uid]=null;return true}
- let changed=tickExpansion(game,now);
- for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];
+ let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game)})||changed;
+ for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];if(duelActive(game,uid))continue;
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}changed=true;continue}
   if(!s&&!freeExploration(game)&&p.nextAt>0&&now>=p.nextAt){
@@ -119,6 +121,8 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
  p.ack=req.seq;p.feedback='';const fail=m=>{p.feedback=m;return true};
  if(game.status!=='playing'||req.at>game.end||req.at>now+1000)return fail('大会終了');
  const s=sessions[uid];
+ if(req.op==='answer'&&typeof req.id==='string'&&req.id.startsWith('duel:type:'))return encounterAction(game,sessions,uid,req,null,now,positions,fail);
+ if(duelActive(game,uid))return fail('タイピング対戦中です');
  if(req.op==='answer'){
   if(!s||s.phase!=='question'||s.id!==req.id||typeof req.answer!=='string'||!req.answer.trim())return fail('この問題は終了しています');
   const received=req.at;if(received<s.start||received>s.deadline)return fail('制限時間を過ぎました');
@@ -132,11 +136,13 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
   return fail('次の問題に進めません')
  }
+ if(active(p,'freeze',now))return fail('凍結中です');
  if(s||p.nextAt>0&&(req.at>=p.nextAt||game.expansion&&now>=p.nextAt))return fail('探索時間が終了しました');
  // Positions are written by the authenticated student, not scores. A collision claim
  // is checked against the recent shared position and the claimed location.
  const rp={x:req.px,y:req.py,z:req.pz};if(!positionOk(rp,game)||!positionOk(pos,game)||Math.abs(req.at-pos.at)>5000||Math.hypot(rp.x-pos.x,rp.y-pos.y,rp.z-pos.z)>2.5)return fail('位置の同期を待ってください');
  if(req.op==='pick'){
+  if(game.encounter&&typeof req.id==='string'&&/^(power:|duel:)/.test(req.id))return encounterAction(game,sessions,uid,req,rp,now,{...positions,[uid]:pos},fail);
   if(game.expansion&&typeof req.id==='string'&&/^(shop:|pad:|loot:)/.test(req.id))return expansionAction(game,sessions,uid,req,rp,now,positions,fail);
   let c=game.coins?.[req.id];if(!validId(req.id)||!c||!(nearCoin(rp,c)||(game.expansion&&active(p,'magnet',req.at)&&distance(rp,c)<=3&&Math.abs(rp.y+.82-c.y)<=.85)))return fail('コインはすでに取得済みか、離れています');
   if(p.lastPick&&req.at-p.lastPick<350)return fail('少し待ってください');

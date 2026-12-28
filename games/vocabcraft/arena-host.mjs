@@ -1,6 +1,6 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=10';
-import {validNickname} from './arena-expansion.mjs?v=10';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=10';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=11';
+import {validNickname} from './arena-expansion.mjs?v=11';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=11';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false;
 const ready=fetch('arena-sample.csv').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{source=parseArenaCSV(s);showDeck('標準問題')}).catch(e=>say(e.message));
@@ -16,7 +16,7 @@ function render(){
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+86400000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=10&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=11&room='+code;$('create').disabled=true;
  watch('members',v=>{members=v||{};render()});watch('positions',v=>positions=v||{});watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function start(){
@@ -25,11 +25,14 @@ async function start(){
  if(Object.values(m).some(v=>!validNickname(v.name)))throw Error('ニックネームを4桁の番号＋英語名（例：0129ren）にしてください。旧バージョンで参加した場合は新しいルームを作成してください。');
  const custom=$('explore').value==='free',seconds=Number(custom?$('customExplore').value:$('explore').value);
  if(custom&&($('customExplore').value===''||!Number.isInteger(seconds)||seconds<0||seconds>300||(seconds>0&&seconds<10)))throw Error('自由設定は0（無制限）または10〜300秒です。');
- deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
+ deck=shuffle(source);const next=initialGame(m,f.now(),{minutes:Number($('minutes').value),batchSize:Number($('batch').value),exploreMs:seconds*1000,manualReturn:$('returnMode').value==='manual',quizStartMode:$('quizStartMode').value,rankMode:$('rankMode').value,expansion:true,worldVersion:2,encounters:true,freezeEnabled:$('freezeEnabled').value==='on',monsterEnabled:$('monsterEnabled').value==='on',duelEnabled:$('duelEnabled').value==='on',shopEnabled:$('shopEnabled').value==='on',eventsEnabled:$('eventsEnabled').value==='on',sabotage:$('sabotage').value==='on'});
  await r.update({'meta/open':false,game:next,'private/deck':deck});game=next;members=m;sessions={};say('大会開始！');render()
 }
 function diff(old,next,oldS,nextS){
  const out={};for(const k of ['status','generation','lootWave','nextLoot','event','eventIndex','nextEvent'])if(!eq(old[k],next[k]))out['game/'+k]=next[k]??null;
+ if(!eq(old.encounter,next.encounter)){const a=old.encounter||{},b=next.encounter||{};
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!eq(a[k],b[k]))out['game/encounter/'+k]=b[k]??null;
+ }
  for(const [id,p] of Object.entries(next.players))if(!eq(old.players[id],p))out['game/players/'+id]=p;
  for(const key of ['coins','blocks','holes','loot','barriers']){let a=old[key]||{},b=next[key]||{};if(key==='coins'&&old.generation!==next.generation){out['game/coins']=b;continue}for(const id of new Set([...Object.keys(a),...Object.keys(b)]))if(!eq(a[id],b[id]))out['game/'+key+'/'+id]=b[id]??null}
  for(const id of new Set([...Object.keys(oldS),...Object.keys(nextS)]))if(!eq(oldS[id]??null,nextS[id]??null))out['sessions/'+id]=nextS[id]??null;return out
@@ -41,7 +44,7 @@ async function tick(){
  // only be consumed once in this authoritative snapshot.
  const list=Object.entries(requests).filter(([uid,a])=>a?.seq===next.players[uid]?.ack+1).sort((a,b)=>a[1].at-b[1].at||a[0].localeCompare(b[0]));
  for(const [uid,req] of list)applyAction(next,q,deck,uid,req,positions[uid],now,Math.random,positions);
- if(stopRequested){next.status='finished';for(const id of Object.keys(q))q[id]=null;stopRequested=false}else stepClock(next,q,deck,now);
+ if(stopRequested){next.status='finished';for(const id of Object.keys(q))q[id]=null;stopRequested=false}else stepClock(next,q,deck,now,positions);
  const updates=diff(game,next,sessions,q);if(Object.keys(updates).length){await r.update(updates);game=next;sessions=q}
  if(game.status==='finished')say('大会終了。成績CSVを保存できます。');render()
  }catch(e){say('同期エラー：'+e.message)}finally{ticking=false}
