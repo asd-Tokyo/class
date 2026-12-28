@@ -72,7 +72,7 @@ hbNet.pending=1;perf+=2500;tickFn();ok(writes.length===2,'pending atomic request
 hbNet.pending=0;perf+=2500;tickFn();ok(writes.length===3,'heartbeat resumes after ACK');
 vm.runInContext('stopPositionHeartbeat()',hc);ok(clearCount===1,'interval cleaned up');
 const labelSrc=html.slice(html.indexOf('function labelProjection('),html.indexOf('let lastLabels='));
-let wall=false;const lc=vm.createContext({state:{x:0,y:0,z:0,yaw:0},dir:()=>[0,0,-1],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot:(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),raycast:()=>wall?{}:null,clamp:(v,l,h)=>Math.max(l,Math.min(h,v))});vm.runInContext(labelSrc,lc);
+let wall=false;const lc=vm.createContext({gl:null,state:{x:0,y:0,z:0,yaw:0},dir:()=>[0,0,-1],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot:(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),raycast:()=>wall?{}:null,clamp:(v,l,h)=>Math.max(l,Math.min(h,v))});vm.runInContext(labelSrc,lc);
 ok(vm.runInContext('labelProjection({x:.1,y:0,z:-.1},100,100)?.near',lc),'overlap cue visible when inside camera near-plane');
 wall=true;ok(vm.runInContext('labelProjection({x:.1,y:0,z:-.1},100,100)===null',lc),'near cue respects walls');
 console.log(n+' v3.7.5 independent clocks, world-return race, duel entry and position heartbeat assertions passed');
