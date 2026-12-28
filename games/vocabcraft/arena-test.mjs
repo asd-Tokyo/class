@@ -24,7 +24,7 @@ act('a','place',{x:b.x,y:1,z:b.z,type:'stone'},pp,t+4100);ok(game.blocks[blockKe
 act('b','place',{x:b.x,y:2,z:b.z,type:'wood'},pp,t+4200);ok(!game.blocks[blockKey(b.x,2,b.z)],'foreign plot blocked');
 stepClock(game,S,deck,t+44999);ok(!S.a&&!S.b,'45 second explore');
 stepClock(game,S,deck,t+45000);ok(S.a.step===1&&S.b.step===1&&S.a.deadline-S.a.start===10000,'batch begins');
-let first=S.a,at=t+46000;a: {act('a','answer',{id:first.id,answer:'2'},p,at);ok(S.a.phase==='feedback'&&S.a.ok&&S.a.reward===34,'correct early reward');ok(S.b.phase==='question','individual advance');ok(S.a.advanceAt===at+4000,'fast feedback');}
+let first=S.a,at=t+46000;a: {act('a','answer',{id:first.id,answer:'2'},p,at);ok(S.a.phase==='feedback'&&S.a.ok&&S.a.reward===34,'correct early reward');ok(S.b.phase==='question','individual advance');ok(S.a.advanceAt===at+650,'fast feedback');}
 stepClock(game,S,deck,at+4000);ok(S.a.step===2&&S.a.deadline-S.a.start===20000&&S.b.step===1,'next immediately without waiting first deadline');
 act('a','answer',{id:S.a.id,answer:'wrong'},p,at+4200);ok(S.a.phase==='feedback'&&!S.a.ok&&S.a.correctText==='go','written wrong shows correct');
 stepClock(game,S,deck,at+8200);ok(S.a.step===3&&S.a.deadline-S.a.start===30000,'third duration');
