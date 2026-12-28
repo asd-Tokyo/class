@@ -39,7 +39,7 @@ for(const manualReturn of [false,true]){
 }
 const elem={},el=id=>elem[id]??={hidden:false,disabled:false,focus(){},textContent:''};el('shopPanel').hidden=true;
 let now=t,sent=[],sound=[],state={started:true,finished:false,show:false,x:0,y:0,z:0},g=game({encounters:true}),net={game:g,world:g.players,uid:'a',positions:{b:{x:1,y:0,z:0,at:now}},pending:0};
-const c=vm.createContext({net,state,$:el,serverNow:()=>now,duelFor,activeMonsters,active,RULES,explorationOver:()=>false,encounterBlocked:()=>false,rawPeers:()=>[{id:'b',name:'Bob',...net.positions.b}],clearInputs(){},unlock(){},closeShop(){el('shopPanel').hidden=true},initSound(){},sendAction:(op,extras)=>sent.push([op,extras]),effectsOn:true,audioCtx:null});
+const c=vm.createContext({audio:{play(){},setMode(){}},net,state,$:el,serverNow:()=>now,duelFor,activeMonsters,active,RULES,explorationOver:()=>false,encounterBlocked:()=>false,rawPeers:()=>[{id:'b',name:'Bob',...net.positions.b}],clearInputs(){},unlock(){},closeShop(){el('shopPanel').hidden=true},initSound(){},sendAction:(op,extras)=>sent.push([op,extras]),effectsOn:true,audioCtx:null});
 const src=html.slice(html.indexOf('function incomingDuel(){'),html.indexOf('function endClass(){'));vm.runInContext(src,c);vm.runInContext('duelSound=k=>notifySound(k)',vm.createContext({...c,notifySound:k=>sound.push(k)})); // overwrite below in original realm
 c.notifySound=k=>sound.push(k);vm.runInContext('duelSound=k=>notifySound(k)',c);
 const render=()=>{c.now=now;vm.runInContext('renderEncounters(now)',c)};

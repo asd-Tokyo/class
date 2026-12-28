@@ -32,7 +32,7 @@ const movementSource=html.slice(html.indexOf('function finishKnockback('),html.i
 function fixture({delay=0,obstacle=null,show=false,ground=true}={}){
  const w={...chooseKnockback(g,p,m,worldSolid,worldTerrainSolid,worldLimits,trampolineCell),ms:3000,at:now};
  const state={started:true,finished:false,show,...p};let time=1000,wall=now+delay,fallbacks=0,checks=0;
- const c=vm.createContext({state,w,net:{game:g,world:g.players,uid:'a',shopClosing:false},knockbackPoint,
+ const c=vm.createContext({audio:{play(){}},state,w,net:{game:g,world:g.players,uid:'a',shopClosing:false},knockbackPoint,
   performance:{now:()=>time},serverNow:()=>wall,worldTerrainSolid:(...a)=>ground&&worldTerrainSolid(...a),
   collide:(x,y,z)=>{checks++;if(obstacle?.(x,y,z,w))return true;for(let a=Math.floor(x-.28);a<=Math.floor(x+.28);a++)for(let b=Math.floor(y+.002);b<=Math.floor(y+1.698);b++)for(let c=Math.floor(z-.28);c<=Math.floor(z+.28);c++)if(worldSolid(g,a,b,c))return true;return false;},
   safeRespawn:()=>{fallbacks++;return{x:w.x+1,y:6,z:w.z}},toast(){},recoverFall(){throw Error('unplanned fall')},clearInputs(){},closeShop(){}});

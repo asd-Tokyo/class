@@ -46,7 +46,7 @@ async function setup(){
  const service={uid,now:()=>100000,d:{ref:()=>({}),onValue:()=>()=>{},onDisconnect:()=>({cancel:async()=>{},remove:async()=>{}})}};
  const ref={get:async p=>{reads.push(p);return data[p]},set:async(p,v)=>{writes.push(p);data[p]=v},watch:(p,cb)=>{subscribed.push(p);watchers[p]=cb;return()=>unsubscribed.push(p)},remove:async p=>delete data[p],ref:()=>({})};
  let resets=0;
- const c=vm.createContext({net,$:get,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},peerVisual:{clear(){}},stopPositionHeartbeat(){},toast(){},syncGame(v){net.game=v;vm.runInContext('clearLobbyRoster()',c)},syncQuiz(){},endClass(){vm.runInContext('clearLobbyRoster()',c)},reset(){resets++;vm.runInContext('leaveOnline()',c)},document:{createElement:node},console});
+ const c=vm.createContext({audio:{reset(){}},soundButtons(){},net,$:get,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},peerVisual:{clear(){}},stopPositionHeartbeat(){},toast(){},syncGame(v){net.game=v;vm.runInContext('clearLobbyRoster()',c)},syncQuiz(){},endClass(){vm.runInContext('clearLobbyRoster()',c)},reset(){resets++;vm.runInContext('leaveOnline()',c)},document:{createElement:node},console});
  vm.runInContext(playerSrc,c);ok(get('lobbyRoster').hidden&&!subscribed.includes('lobbyRoster'),'before joining no roster read and hidden');
  get('room3d').value=room;get('nick3d').value=name;await vm.runInContext('joinClass({preventDefault(){}})',c);
  ok(writes.includes('members/'+uid)&&subscribed.includes('lobbyRoster')&&!get('lobbyRoster').hidden,'successful join subscribes to names only');
