@@ -1,6 +1,6 @@
-import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=12';
-import {validNickname} from './arena-expansion.mjs?v=12';
-import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=12';
+import {parseArenaCSV,initialGame,stepClock,applyAction,sortedPlayers,totalScore,buildBonus,escapeCSV,shuffle,MAX} from './arena-core.mjs?v=13';
+import {validNickname} from './arena-expansion.mjs?v=13';
+import {firebase,access,roomCode,grantTeacher,revokeTeacher} from './arena-network.mjs?v=13';
 const $=id=>document.getElementById(id),say=s=>$('msg').textContent=s;
 let f,r,code='',members={},positions={},requests={},game=null,sessions={},deck=[],source=[],subs=[],timer=null,busy=false,stopRequested=false,ticking=false,unlocked=false;
 const ready=fetch('arena-sample.csv').then(r=>{if(!r.ok)throw Error('サンプルCSVを取得できません');return r.text()}).then(s=>{source=parseArenaCSV(s);showDeck('標準問題')}).catch(e=>say(e.message));
@@ -17,7 +17,7 @@ function updatePositions(v){const next=v||{},result={};for(const [uid,pos] of Ob
 function watch(p,fn){subs.push(r.watch(p,fn,e=>say('同期エラー：'+e.message)))}
 async function create(){
  if(!unlocked)throw Error('教員パスワードが必要です');await ready;f=await firebase();const candidate=roomCode(),candidateRef=access(f,candidate),now=f.now();try{await candidateRef.set('meta',{owner:f.uid,created:now,expires:now+86400000,open:true})}catch(e){if(String(e.message).toLowerCase().includes('permission')){unlocked=false;showLocked('認証の有効期限が切れました。再入力してください。');}throw e}code=candidate;r=candidateRef;
- $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=12&room='+code;$('create').disabled=true;
+ $('room').hidden=false;$('code').textContent=code;$('studentLink').href='arena.html?v=13&room='+code;$('create').disabled=true;
  watch('members',v=>{members=v||{};render()});watch('positions',updatePositions);watch('requests',v=>requests=v||{});say('ルームを作成しました。');timer=setInterval(tick,150);
 }
 async function start(){

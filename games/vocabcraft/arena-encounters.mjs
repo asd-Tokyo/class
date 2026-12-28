@@ -1,6 +1,6 @@
-// Arena 3.5 — host-authoritative encounter events. No additional Firebase paths
+// Arena 3.6 — host-authoritative encounter events. No additional Firebase paths
 // or client-writable game state. Existing pick/answer request channels are reused.
-export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,monsterInterval:30000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:5000,restMs:1000,lastTargetMs:2500,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
+export const RULES=Object.freeze({freezeMs:5000,freezeCooldown:30000,monsterInterval:30000,monsterMs:15000,monsterHP:3,monsterReward:15,monsterPenalty:5,monsterSpeed:3.4,redSpeed:4.1,monsterMax:4,monsterTick:250,monsterScale:2,chaseMs:3000,approachMs:5000,nearRange:5.5,restMs:1200,lastTargetMs:4000,escapeRange:23,catchRange:1.55,turnRate:1.9,ballRange:12,ballMax:3,duelMs:15000,offerMs:8000,duelWin:15,duelOther:3,duelCooldown:30000,pairCooldown:60000,resultMs:4000,encounterCap:30});
 const WORDS=['a glass of water','I like English','take a picture','go to school','read a book','play the piano','a beautiful day','see you tomorrow','my favorite food','a new idea','open the window','in the morning','have a good time','a walk in the park','listen to music','learn a new word'];
 const SPOTS=[[-23,0],[-16,-17],[-9,4],[-3,-12],[4,7],[12,-17],[21,-2],[24,15],[-23,20],[-8,17],[6,20],[18,17],[-16,-23],[0,-23],[17,-23],[25,-25],[-24,-6],[24,4]];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -45,7 +45,7 @@ function spawnMonster(g,s,e,now,positions,walkable){
   for(let r=11;r<=18&&!loc;r++)for(const off of [0,.38,-.38,.8,-.8,1.5,-1.5,Math.PI]){const a=front+off+(i%2?.36:-.12),x=Math.floor(anchor.x+Math.cos(a)*r),z=Math.floor(anchor.z+Math.sin(a)*r);if(open(x,z)){loc={x:x+.5,z:z+.5};break}}
   if(!loc){const p=SPOTS.find(([x,z])=>open(x,z));if(p)loc={x:p[0]+.5,z:p[1]+.5}}
   if(!loc)continue;
-  const id='m'+e.wave+'_'+i,color=colors[i];e.monsters[id]={...loc,y:0,id,color,start:now,until:Math.min(now+RULES.monsterMs,g.end),lastTick:now,hp:RULES.monsterHP,heading:Math.atan2(anchor.z-loc.z,anchor.x-loc.x),target:anchorId,targetUntil:now+RULES.chaseMs,restUntil:0};
+  const id='m'+e.wave+'_'+i,color=colors[i];e.monsters[id]={...loc,y:0,id,color,start:now,until:Math.min(now+RULES.monsterMs,g.end),lastTick:now,hp:RULES.monsterHP,heading:Math.atan2(anchor.z-loc.z,anchor.x-loc.x),target:"",targetUntil:0,nearSince:0,restUntil:0,roamHeading:front+Math.PI,roamUntil:now+1000,phase:i+e.wave*1.618};
  }
  const ms=Object.values(e.monsters),blue=ms.filter(m=>m.color==='blue').length,red=ms.length-blue;
  if(ms.length)say(e,now,'鬼が出現！ 青鬼 '+blue+'体・赤鬼 '+red+'体！ 逃げるか、ボールで撃退！');
@@ -80,18 +80,53 @@ export function tickEncounters(g,s,now,positions={},ctx={}){
   if(m.hp<=0||now-m.lastTick<RULES.monsterTick)continue;
   const dt=Math.min(.6,Math.max(0,(now-m.lastTick)/1000));m.lastTick=now;
   const targets=Object.entries(positions).filter(([id,p])=>recent(p,now)&&canExplore(g,s,id,now)&&!frozen(g.players[id],now)&&!e.caught[id]&&Math.abs(p.y-m.y)<2.5).sort((a,b)=>dist(a[1],m)-dist(b[1],m));
-  if(targets.length&&dt>0){
+  if(dt>0){
    let selected=targets.find(([id,p])=>id===m.target&&dist(p,m)<=RULES.escapeRange);
-   if(m.target&&(!selected||now>=m.targetUntil)){m.lastTarget=m.target;m.avoidUntil=now+RULES.lastTargetMs;m.target='';m.restUntil=now+RULES.restMs;selected=null}
-   if(!selected&&now>=m.restUntil){selected=targets.find(([id,p])=>!claimed.has(id)&&(id!==m.lastTarget||now>=m.avoidUntil)&&dist(p,m)<=RULES.escapeRange);if(!selected)selected=targets.find(([id,p])=>(id!==m.lastTarget||now>=m.avoidUntil)&&dist(p,m)<=RULES.escapeRange);if(selected){m.target=selected[0];m.targetUntil=now+RULES.chaseMs}}
-   if(selected){const [uid,tar]=selected;claimed.add(uid);const h=headingOf(g,uid,tar),lead=Math.min(2,dist(tar,m)*.18),tx=tar.x+h.x*lead,tz=tar.z+h.z*lead,want=Math.atan2(tz-m.z,tx-m.x);
-    const old=m.heading,angle=turnToward(old,want,RULES.turnRate*dt*(m.color==='red'?1.12:1));m.heading=angle;
-    const step=Math.min(Math.max(0.25,dist(tar,m)),(m.color==='red'?RULES.redSpeed:RULES.monsterSpeed)*dt);
-    // Finite turning radius creates a believable overshoot when a player cuts
-    // to the side. Avoid pivoting directly through walls or snapping to target.
-    for(const off of [0,.42,-.42,.85,-.85,1.2,-1.2]){const nx=m.x+step*Math.cos(angle+off),nz=m.z+step*Math.sin(angle+off);if(monsterWalkable(g,Math.floor(nx),Math.floor(nz))){m.x=nx;m.z=nz;m.heading=angle+off*.5;break}}
+   // Start the three-second parallel pursuit clock only after closing in.
+   if(selected&&dist(selected[1],m)<=RULES.nearRange&&!m.nearSince)m.nearSince=now;
+   if(m.target&&(!selected||(m.nearSince?now>=m.nearSince+RULES.chaseMs:now>=m.targetUntil))){
+    m.lastTarget=m.target;m.avoidUntil=now+RULES.lastTargetMs;m.target='';m.nearSince=0;m.restUntil=now+RULES.restMs;selected=null
    }
-   for(const [id,p] of targets){if(e.caught[id]||dist(p,m)>RULES.catchRange||Math.abs(p.y-m.y)>2.1)continue;e.caught[id]=true;const pl=g.players[id],lost=Math.min(RULES.monsterPenalty,pl.coins);pl.coins-=lost;
+   const eligible=([id,p])=>dist(p,m)<=RULES.escapeRange&&(id!==m.lastTarget||now>=(m.avoidUntil||0));
+   if(!selected){
+    // Prefer a different nearby student immediately. Avoid clustering all four
+    // monsters on the same student, but do not stop moving when alone.
+    const other=targets.filter(eligible);
+    if(now>=m.restUntil||other.some(([id])=>id!==m.lastTarget)){
+     selected=other.find(([id])=>!claimed.has(id)&&!Object.values(e.monsters).some(o=>o!==m&&o.target===id))||other.find(([id])=>!claimed.has(id))||other[0];
+     if(selected){m.target=selected[0];m.targetUntil=now+RULES.approachMs;m.nearSince=dist(selected[1],m)<=RULES.nearRange?now:0}
+    }
+   }
+   let want,speed=m.color==='red'?RULES.redSpeed:RULES.monsterSpeed;
+   if(selected){
+    const [uid,tar]=selected;claimed.add(uid);
+    const h=headingOf(g,uid,tar),lead=Math.min(1.4,dist(tar,m)*.15);
+    // Small continuous wavering produces an organic curved approach; no teleport.
+    const tx=tar.x+h.x*lead,tz=tar.z+h.z*lead;
+    want=Math.atan2(tz-m.z,tx-m.x)+Math.sin(now/650+(m.phase||0))*.22;
+   }else{
+    if(!Number.isFinite(m.roamHeading)||now>=(m.roamUntil||0)){
+     const bend=Math.sin(now*.0013+(m.phase||0)*2.7)*1.35;
+     m.roamHeading=(Number.isFinite(m.heading)?m.heading:0)+bend;m.roamUntil=now+1700+Math.round(500*Math.sin(now*.001+(m.phase||0)));
+    }
+    want=m.roamHeading+Math.sin(now/850+(m.phase||0))*.27;
+    speed*=.84;
+   }
+   if(now<(m.steerUntil||0))want=m.steerHeading;
+   const angle=turnToward(m.heading,want,RULES.turnRate*dt*(m.color==='red'?1.12:1));
+   m.heading=angle;const step=speed*dt;
+   // Only move along headings allowed by the turn bound; if blocked, steer
+   // smoothly around the obstacle and continue roaming instead of snapping.
+   const nx=m.x+step*Math.cos(angle),nz=m.z+step*Math.sin(angle);
+   if(monsterWalkable(g,Math.floor(nx),Math.floor(nz))){m.x=nx;m.z=nz}
+   else{
+    const left=angle+Math.PI/2,right=angle-Math.PI/2;
+    const clear=a=>monsterWalkable(g,Math.floor(m.x+Math.cos(a)*1.6),Math.floor(m.z+Math.sin(a)*1.6));
+    const escape=clear(left)?left:clear(right)?right:angle+Math.PI;
+    if(now>=(m.steerUntil||0)){m.steerHeading=escape;m.steerUntil=now+1000;}
+    m.roamHeading=escape;m.roamUntil=now+1800;
+   }
+   for(const [id,p] of targets){if(e.caught[id]||dist(p,m)>RULES.catchRange||Math.abs(p.y-m.y)>2.1)continue;e.caught[id]=true;if(m.target===id){m.lastTarget=id;m.avoidUntil=now+RULES.lastTargetMs;m.target='';m.nearSince=0;m.restUntil=now+RULES.restMs}const pl=g.players[id],lost=Math.min(RULES.monsterPenalty,pl.coins);pl.coins-=lost;
     const dst=safe(p.x+(p.x>=m.x?5:-5),p.z+5);pl.warp={seq:'caught'+m.id+id,x:dst.x,y:dst.y,z:dst.z};const name=m.color==='red'?'赤鬼':'青鬼';pl.feedback=name+'に捕まった！ −'+lost+'コイン';say(e,now,pl.name+' さんが'+name+'に捕まった！')}
   }dirty=true
  }
