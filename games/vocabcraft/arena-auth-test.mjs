@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {grantTeacher,revokeTeacher} from './arena-network.mjs';
+let last;
+const db={},uid='test_uid',stamp={'.sv':'timestamp'},f={db,uid,d:{ref:(d,p)=>{assert.equal(d,db);return p},serverTimestamp:()=>stamp,set:async(path,value)=>{last={path,value}},remove:async path=>{last={path,deleted:true}}}};
+await assert.rejects(grantTeacher(f,'1234'),/Invalid PIN/);
+await assert.rejects(grantTeacher(f,'１２３４５'),/Invalid PIN/);
+await assert.rejects(grantTeacher(f,'ab123'),/Invalid PIN/);
+await grantTeacher(f,'12345');
+assert.deepEqual(last,{path:'arenaTeacherGrants/test_uid',value:{proof:createHash('sha256').update('VocabCraftArenaTeacher:12345').digest('hex'),issued:stamp}});
+await revokeTeacher(f);assert.deepEqual(last,{path:'arenaTeacherGrants/test_uid',deleted:true});
+const rules=JSON.parse(fs.readFileSync(new URL('./arena-rules.json',import.meta.url),'utf8'));
+assert.match(rules['$code'].meta['.write'],/arenaTeacherGrants.*43200000/);
+const html=fs.readFileSync(new URL('./arena-host.html',import.meta.url),'utf8'),js=fs.readFileSync(new URL('./arena-host.mjs',import.meta.url),'utf8');
+assert.match(html,/id="teacherTools" hidden/);assert.match(html,/id="teacherPassword" type="password"/);assert.match(html,/id="create" class="primary" disabled/);
+assert.match(js,/if\(!unlocked\)throw Error/);assert.match(js,/await grantTeacher\(f,password\)/);assert.match(js,/await revokeTeacher\(f\)/);
+console.log('12 teacher-auth assertions passed (client, no live credentials)');

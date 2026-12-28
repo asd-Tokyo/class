@@ -3,7 +3,7 @@
     ".write": "auth != null && root.child('arenaRooms/'+$code+'/meta/owner').val() === auth.uid && data.exists() && !newData.exists()",
     "meta": {
       ".read": "auth != null",
-      ".write": "auth != null && $code.matches(/^[A-Z2-9]{12}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
+      ".write": "auth != null && $code.matches(/^[A-Z2-9]{12}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid && root.child('arenaTeacherGrants/'+auth.uid+'/issued').isNumber() && root.child('arenaTeacherGrants/'+auth.uid+'/issued').val() > now-43200000) || data.child('owner').val() === auth.uid)",
       ".validate": "newData.hasChildren(['owner','created','expires','open']) && newData.child('owner').isString() && (!data.exists() || newData.child('owner').val() === data.child('owner').val()) && newData.child('created').isNumber() && newData.child('created').val() <= now+60000 && newData.child('expires').isNumber() && newData.child('expires').val() > now && newData.child('expires').val() <= now+90000000 && newData.child('open').isBoolean()",
       "owner": {},
       "created": {},

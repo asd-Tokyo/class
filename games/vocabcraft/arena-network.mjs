@@ -14,3 +14,14 @@ export function access(f,code){
 }
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const roomCode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(n=>alphabet[n&31]).join('');
+
+// The classroom PIN is checked by private Firebase rules; no expected value
+// or verifier is shipped in the public JavaScript.
+export async function grantTeacher(f,password){
+ if(!/^[0-9]{5}$/.test(password))throw Error('Invalid PIN format');
+ const bytes=new TextEncoder().encode('VocabCraftArenaTeacher:'+password);
+ const hash=await crypto.subtle.digest('SHA-256',bytes);
+ const proof=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+ return f.d.set(f.d.ref(f.db,'arenaTeacherGrants/'+f.uid),{proof,issued:f.d.serverTimestamp()});
+}
+export async function revokeTeacher(f){return f.d.remove(f.d.ref(f.db,'arenaTeacherGrants/'+f.uid))}

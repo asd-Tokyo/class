@@ -1,5 +1,8 @@
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=7';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=8';
+import {WORLD_VERSION,isNewWorld,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=8';
+export {WORLD_VERSION,isNewWorld,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
+export const availablePads=g=>isNewWorld(g)?[...PADS,...TRAMPOLINES]:PADS;
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
 export const COIN_VALUE={gold:3,silver:2,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=45000, FEEDBACK_MS=1250, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
@@ -15,7 +18,14 @@ export function parseArenaCSV(s){
 }
 export const buildBonus=p=>p?.expanded?Math.min(20,Math.floor(Math.max(0,p.buildValue||0)*.5)):Math.min(BUILD_BONUS_CAP,Math.max(0,p?.buildValue||0));
 export const totalScore=p=>p?.expanded?((p.quizEarned||0)+Math.floor((p.fieldEarned||0)*.4)+buildBonus(p)):((p?.earned||0)+buildBonus(p));
-export const canBuild=(g,p,x,y,z)=>own(p.plot,x,z)||(!!g.expansion&&z>=14&&z<=17&&x>=-22&&x<=22&&y<=3&&Object.values(g.blocks||{}).filter(b=>b.owner===p.uid&&b.z>=14&&b.z<=17).length<20);
+export const canBuild=(g,p,x,y,z)=>{
+ if(trampolineCell(g,x,z))return false;
+ if(own(p.plot,x,z))return true;
+ const shared=z>=14&&z<=17&&x>=-22&&x<=22&&y<=3,land=isNewWorld(g)&&worldArea(x,z);
+ if(!g.expansion||(!shared&&!land))return false;
+ const cap=isNewWorld(g)?40:20;
+ return Object.values(g.blocks||{}).filter(b=>b.owner===p.uid&&(b.z>=14&&b.z<=17||isNewWorld(g)&&worldArea(b.x,b.z))).length<cap;
+};
 export function rankingValue(p,mode='score'){return mode==='earned'?p.earned||0:mode==='correct'?p.correct||0:totalScore(p)}
 export function sortedPlayers(players,mode='score'){return Object.entries(players||{}).sort((a,b)=>rankingValue(b[1],mode)-rankingValue(a[1],mode)||b[1].correct-a[1].correct||b[1].earned-a[1].earned||a[1].plot-b[1].plot)}
 export const explorationMs=g=>g.exploreMs||EXPLORE_MS;
@@ -26,24 +36,28 @@ const platformKeys=new Set(platforms.map(p=>blockKey(p.x,p.y,p.z)));
 export const fixed=(x,y,z)=>platformKeys.has(blockKey(x,y,z));
 export const terrainBounds=(x,y,z)=>Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=-24&&x<=23&&z>=-24&&z<=23&&y>=-GROUND_DEPTH&&y<=-1;
 export function terrainSolid(holes,x,y,z){return x>=-25&&x<=24&&z>=-25&&z<=24&&y>=-GROUND_DEPTH&&y<=-1&&!holes?.[blockKey(x,y,z)]}
-export function safeRespawn(holes,blocks,x,z){
+export const worldTerrainSolid=(g,x,y,z)=>terrainSolid(g?.holes,x,y,z)&&!(isNewWorld(g)&&y===-1&&riverCell(x,z));
+export const worldSolid=(g,x,y,z)=>y<0?worldTerrainSolid(g,x,y,z):!!(fixed(x,y,z)||g?.blocks?.[blockKey(x,y,z)]||baseLandmark(g,x,y,z)||g?.barriers?.[blockKey(x,y,z)]);
+export function safeRespawn(holes,blocks,x,z,game=null){
  // Prefer intact, unobstructed nearby ground. An unmineable perimeter guarantees a fallback.
- const ok=(xx,zz)=>terrainSolid(holes,xx,-1,zz)&&!Array.from({length:8},(_,y)=>blocks?.[blockKey(xx,y,zz)]||fixed(xx,y,zz)).some(Boolean);
+ const g=game||{holes,blocks};const ok=(xx,zz)=>worldTerrainSolid(g,xx,-1,zz)&&!trampolineCell(g,xx,zz)&&!Array.from({length:8},(_,y)=>worldSolid(g,xx,y,zz)).some(Boolean);
  let best=null,dist=Infinity;
  for(let xx=-25;xx<=24;xx++)for(let zz=-25;zz<=24;zz++){
   if(!ok(xx,zz))continue;
   const protectedEdge=xx===-25||xx===24||zz===-25||zz===24;
-  if(!protectedEdge&&(!terrainSolid(holes,xx-1,-1,zz)||!terrainSolid(holes,xx+1,-1,zz)||!terrainSolid(holes,xx,-1,zz-1)||!terrainSolid(holes,xx,-1,zz+1)))continue;
+  if(!protectedEdge&&(!worldTerrainSolid(g,xx-1,-1,zz)||!worldTerrainSolid(g,xx+1,-1,zz)||!worldTerrainSolid(g,xx,-1,zz-1)||!worldTerrainSolid(g,xx,-1,zz+1)))continue;
   const d=(xx+.5-x)**2+(zz+.5-z)**2;if(d<dist){dist=d;best={x:xx+.5,y:6,z:zz+.5}}
  }return best||{x:-24.5,y:6,z:-24.5};
 }
-export function spawnCoins(generation,blocks={},random=Math.random,holes={}){
+export function spawnCoins(generation,blocks={},random=Math.random,holes={},game=null){
  // 15 on jump platforms, remaining coins distributed in the open or atop
  // one-block-high player structures. Exactly 20 gold / 30 silver / 50 copper.
  let slots=[],used=new Set();const add=(x,y,z)=>{let k=x+'_'+z;if(used.has(k))return false;used.add(k);slots.push({x,y,z});return true};
- for(let i=0;i<20;i++){let p=platforms[i*2];add(p.x+.5,1.75,p.z+.5)}
- for(const b of Object.values(blocks))if(b.y===0&&!blocks[blockKey(b.x,1,b.z)]&&slots.length<35)add(b.x+.5,1.75,b.z+.5);
- const pool=[];for(let x=-23;x<=23;x++)for(let z=-23;z<=23;z++)if(!used.has((x+.5)+'_'+(z+.5))&&!fixed(x,0,z)&&!blocks[blockKey(x,0,z)]&&terrainSolid(holes,x,-1,z))pool.push([x,z]);
+ const g=game||{blocks,holes};
+ for(let i=0;i<20;i++){let p=platforms[i*2];if(!worldSolid(g,p.x,1,p.z)&&!worldSolid(g,p.x,2,p.z))add(p.x+.5,1.75,p.z+.5)}
+ if(isNewWorld(g)){let n=0;for(const b of LANDMARK_BLOCKS){if(n>=12)break;if((b.area==='mountain'||b.area==='bridge')&&baseLandmark(g,b.x,b.y,b.z)&&!worldSolid(g,b.x,b.y+1,b.z)&&!worldSolid(g,b.x,b.y+2,b.z)&&add(b.x+.5,b.y+1.75,b.z+.5))n++}}
+ for(const b of Object.values(blocks))if(b.y===0&&!worldSolid(g,b.x,1,b.z)&&!worldSolid(g,b.x,2,b.z)&&slots.length<35)add(b.x+.5,1.75,b.z+.5);
+ const pool=[];for(let x=-23;x<=23;x++)for(let z=-23;z<=23;z++)if(!used.has((x+.5)+'_'+(z+.5))&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z)&&!trampolineCell(g,x,z)&&worldTerrainSolid(g,x,-1,z))pool.push([x,z]);
  for(let i=pool.length-1;i>0;i--){let j=Math.min(i,Math.floor(random()*(i+1)));[pool[i],pool[j]]=[pool[j],pool[i]]}
  for(const [x,z] of pool){if(slots.length>=100)break;add(x+.5, .82,z+.5)}
  if(slots.length!==100)throw Error(' coin spawn capacity');
@@ -55,7 +69,7 @@ export function initialGame(members,now,settings){
  const configured=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,exploreMs=settings.expansion&&settings.minutes===1?Math.min(configured,25000):configured,manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
- return {...(settings.expansion?expansionInitial(now,settings):{}),status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:spawnCoins(0),generation:0,blocks:{},holes:{}}
+ const game={...(settings.expansion?expansionInitial(now,settings):{}),...(settings.worldVersion===WORLD_VERSION?{worldVersion:WORLD_VERSION}:{}),status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -116,12 +130,12 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   let c=game.coins?.[req.id];if(!validId(req.id)||!c||!(nearCoin(rp,c)||(game.expansion&&active(p,'magnet',req.at)&&distance(rp,c)<=3&&Math.abs(rp.y+.82-c.y)<=.85)))return fail('コインはすでに取得済みか、離れています');
   if(p.lastPick&&req.at-p.lastPick<350)return fail('少し待ってください');
   let value=COIN_VALUE[c.kind];if(game.expansion){if((p.fieldRound||0)>=FIELD_CAP)return fail('探索報酬上限：次のクイズへ');if(active(p,'double',req.at)||game.event?.kind==='DOUBLE TIME'&&game.event.end>req.at)value*=2;if(game.event?.kind==='GOLD RUSH'&&game.event.end>req.at&&c.kind==='gold')value+=2;value=fieldAward(p,value)}else{p.coins+=value;p.earned+=value;p.fieldEarned=(p.fieldEarned||0)+value}delete game.coins[req.id];p.lastPick=req.at;p.picked++;p.feedback=(c.kind==='gold'?'金':c.kind==='silver'?'銀':'銅')+'コイン +'+value;
-  if(!Object.keys(game.coins).length){game.generation++;game.coins=spawnCoins(game.generation,game.blocks,random,game.holes);p.feedback+=' · 100枚復活！'}return true
+  if(!Object.keys(game.coins).length){game.generation++;game.coins=spawnCoins(game.generation,game.blocks,random,game.holes,game);p.feedback+=' · 100枚復活！'}return true
  }
  if(req.op==='place'){
   const b={x:req.x,y:req.y,z:req.z,owner:uid,type:req.type},k=blockKey(b.x,b.y,b.z);
-  if(!bounds(b.x,b.y,b.z)||!canBuild(game,p,b.x,b.y,b.z)||!MATERIAL_COST[b.type]||fixed(b.x,b.y,b.z)||game.blocks?.[k]||game.barriers?.[k]||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
-  if((b.y>0||!terrainSolid(game.holes,b.x,-1,b.z))&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(b.x+dx,b.y+dy,b.z+dz)||game.blocks?.[blockKey(b.x+dx,b.y+dy,b.z+dz)]))return fail('隣接ブロックが必要です');
+  if(!bounds(b.x,b.y,b.z)||!canBuild(game,p,b.x,b.y,b.z)||!MATERIAL_COST[b.type]||worldSolid(game,b.x,b.y,b.z)||!nearBlock(rp,b)||overlap(rp,b))return fail('設置できない位置です');
+  if(![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>worldSolid(game,b.x+dx,b.y+dy,b.z+dz)))return fail('隣接ブロックが必要です');
   // Prevent sealing an uncollected floating coin inside a block.
   if(Object.values(game.coins||{}).some(c=>Math.floor(c.x)===b.x&&Math.floor(c.y)===b.y&&Math.floor(c.z)===b.z))return fail('コインのある場所には置けません');
   if(p.coins<MATERIAL_COST[b.type])return fail('コインが足りません');
@@ -133,14 +147,27 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   // Terrain is shared, and removal is validated by the authoritative host.
   if(terrainBounds(req.x,req.y,req.z)){
    const b={x:req.x,y:req.y,z:req.z},k=blockKey(b.x,b.y,b.z);game.holes??={};
-   if(game.holes[k]||fixed(b.x,0,b.z)||game.blocks?.[blockKey(b.x,0,b.z)]||!nearBlock(rp,b))return fail('この地面は掘れません');
+   if(!worldTerrainSolid(game,b.x,b.y,b.z)||trampolineCell(game,b.x,b.z)||worldSolid(game,b.x,0,b.z)||!nearBlock(rp,b))return fail('この地面は掘れません');
    if(Object.keys(game.holes).length>=MAX_EXCAVATED)return fail('掘削上限に達しました');
    if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
    // Require an exposed face so buried layers cannot be removed remotely.
-   if(![[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>b.y+dy>=0||((b.y+dy)>=-GROUND_DEPTH&&!terrainSolid(game.holes,b.x+dx,b.y+dy,b.z+dz))))return fail('先に表面を掘ってください');
+   if(![[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>b.y+dy>=0||((b.y+dy)>=-GROUND_DEPTH&&!worldTerrainSolid(game,b.x+dx,b.y+dy,b.z+dz))))return fail('先に表面を掘ってください');
    game.holes[k]=b;p.lastDig=req.at;p.feedback='地面を掘削';if(game.expansion){const mineral=mineKind(b.x,b.y,b.z,game.mineSalt);if(mineral){const value=fieldAward(p,mineral==='gem'?5:3);p.feedback+=' · '+(mineral==='gem'?'宝石':'金鉱')+' +'+value;p.mined=(p.mined||0)+1}}return true;
   }
-  const k=blockKey(req.x,req.y,req.z),b=game.blocks?.[k];if(!b||!nearBlock(rp,b))return fail('撤去できません');
+  const k=blockKey(req.x,req.y,req.z),b=game.blocks?.[k];
+  if(!b&&bounds(req.x,req.y,req.z)&&isNewWorld(game)){
+   const base=baseLandmark(game,req.x,req.y,req.z);
+   if(base){
+    if(!nearBlock(rp,base)||![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>!worldSolid(game,base.x+dx,base.y+dy,base.z+dz)))return fail('露出した建造物のブロックを狙ってください');
+    game.holes??={};if(Object.keys(game.holes).length>=MAX_EXCAVATED)return fail('撤去上限に達しました');
+    if(p.lastDig!=null&&req.at-p.lastDig<180)return fail('少し待ってください');
+    game.holes[k]={x:base.x,y:base.y,z:base.z};p.lastDig=req.at;p.feedback='共有建造物を撤去';
+    // Bring a coin supported by the removed cube down to the next solid surface.
+    for(const c of Object.values(game.coins||{}))if(Math.floor(c.x)===base.x&&Math.floor(c.z)===base.z&&Math.floor(c.y)===base.y+1){let y=base.y-1;while(y>=-3&&!worldSolid(game,base.x,y,base.z))y--;if(y>=-3)c.y=y+1.75;}
+    return true
+   }
+  }
+  if(!b||!nearBlock(rp,b))return fail('撤去できません');
   const cost=b.owner===uid?0:REMOVE_COST;if(p.coins<cost)return fail('相手のブロック撤去には20コイン必要です');
   const victim=game.players[b.owner];
   if(cost&&game.expansion){if(!game.sabotage)return fail('妨害は無効です');if(sessions[b.owner]||victim?.nextAt<=now)return fail('クイズ中の相手は保護されています');if(active(victim,'shield',now))return fail('シールドで保護されています');if((p.lastAttackAt||0)&&req.at-p.lastAttackAt<15000||victim?.lastHitAt!=null&&req.at-victim.lastHitAt<15000)return fail('15秒間の妨害保護中です')}
@@ -160,8 +187,8 @@ function expansionAction(g,sessions,uid,req,rp,now,positions,fail){
   if((p.fieldRound||0)>=FIELD_CAP)return fail('探索報酬上限：次のクイズへ');const value=fieldAward(p,c.value);delete g.loot[k];p.treasures=(p.treasures||0)+1;p.feedback=(c.kind==='gold'||c.kind==='moving'?'イベントコイン！ +':'宝箱発見！ +')+value;return true;
  }
  if(id.startsWith('pad:')){
-  const q=PADS.find(p=>p.id===id.slice(4));if(!q||distance(q,rp)>.9||Math.abs(q.y-rp.y)>.6)return fail('台に乗ってください');if(p.padAt!=null&&at-p.padAt<3500)return fail('台は充電中です');
-  p.padAt=at;if(q.kind==='jump')p.launch={seq:req.seq,at};else{const d=PADS.find(v=>v.kind==='portal'&&v.id!==q.id);p.warp={seq:req.seq,x:d.x,y:d.y,z:d.z}}p.feedback=q.kind==='jump'?'ジャンプ台！':'ポータル移動';return true
+  const q=availablePads(g).find(p=>p.id===id.slice(4));if(!q||distance(q,rp)>.9||Math.abs(q.y-rp.y)>.6)return fail('台に乗ってください');if(p.padAt!=null&&at-p.padAt<3500)return fail('台は充電中です');
+  p.padAt=at;if(q.kind==='trampoline')p.launch=trampolineLaunch(q,req.seq,at);else if(q.kind==='jump')p.launch={seq:req.seq,at};else{const d=PADS.find(v=>v.kind==='portal'&&v.id!==q.id);p.warp={seq:req.seq,x:d.x,y:d.y,z:d.z}}p.feedback=q.kind==='trampoline'?'トランポリン！ 約20ブロックジャンプ':q.kind==='jump'?'ジャンプ台！':'ポータル移動';return true
  }
  if(!g.shopEnabled)return fail('ショップは無効です');
  const parts=id.split(':'),name=parts[1],item=Object.hasOwn(SHOP,name)?SHOP[name]:null;if(!item)return fail('不明なアイテム');if(item.attack&&!g.sabotage)return fail('妨害は無効です');if(p.shopAt!=null&&at-p.shopAt<1500)return fail('アイテムは1.5秒間隔です');if(active(p,name,now))return fail('使用中です');
@@ -175,9 +202,9 @@ function expansionAction(g,sessions,uid,req,rp,now,positions,fail){
  if(name==='barrier'){
   if(p.lastAttackAt!=null&&at-p.lastAttackAt<15000)return fail('妨害は15秒間隔です');
   const [x,y,z]=parts.slice(2).map(Number);barrier={x,y,z,owner:uid,until:now+item.ms};const k=blockKey(x,y,z);
-  if(!bounds(x,y,z)||y!==0||!nearBlock(rp,barrier)||overlap(rp,barrier)||!terrainSolid(g.holes,x,-1,z)||fixed(x,y,z)||g.blocks?.[k]||g.barriers?.[k]||Object.values(g.players).some(v=>own(v.plot,x,z))||Object.values(positions).some(v=>positionOk(v)&&overlap(v,barrier))||Object.values(g.coins||{}).some(c=>Math.floor(c.x)===x&&Math.floor(c.z)===z))return fail('共有エリアの空いた地面を狙ってください');
+  if(!bounds(x,y,z)||y!==0||!nearBlock(rp,barrier)||overlap(rp,barrier)||!worldTerrainSolid(g,x,-1,z)||worldSolid(g,x,y,z)||trampolineCell(g,x,z)||Object.values(g.players).some(v=>own(v.plot,x,z))||Object.values(positions).some(v=>positionOk(v)&&overlap(v,barrier))||Object.values(g.coins||{}).some(c=>Math.floor(c.x)===x&&Math.floor(c.z)===z))return fail('共有エリアの空いた地面を狙ってください');
  }
- if(name==='repair'){repair=p.repairBlock;const k=repair&&blockKey(repair.x,repair.y,repair.z);if(!repair||g.blocks?.[k]||g.barriers?.[k]||!nearBlock(rp,repair)||overlap(rp,repair)||Object.values(positions).some(v=>positionOk(v)&&overlap(v,repair)))return fail('修復可能なブロックに近づいてください');if(repair.y===0&&!terrainSolid(g.holes,repair.x,-1,repair.z)||repair.y>0&&![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>fixed(repair.x+dx,repair.y+dy,repair.z+dz)||g.blocks?.[blockKey(repair.x+dx,repair.y+dy,repair.z+dz)]))return fail('修復には足場が必要です')}
+ if(name==='repair'){repair=p.repairBlock;const k=repair&&blockKey(repair.x,repair.y,repair.z);if(!repair||g.blocks?.[k]||g.barriers?.[k]||!nearBlock(rp,repair)||overlap(rp,repair)||Object.values(positions).some(v=>positionOk(v)&&overlap(v,repair)))return fail('修復可能なブロックに近づいてください');if(![[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>worldSolid(g,repair.x+dx,repair.y+dy,repair.z+dz)))return fail('修復には足場が必要です')}
  p.coins-=cost;if(cost===0)p.voucher=null;p.shopAt=at;p.feedback=item.name+(cost?' −'+cost+'コイン':' 無料券');
  if(target){const v=g.players[target[0]];v.effects??={};v.effects[name]=now+item.ms;v.lastHitAt=at;p.lastAttackAt=at;p.feedback+=' → '+v.name}
  else if(barrier){g.barriers??={};g.barriers[blockKey(barrier.x,barrier.y,barrier.z)]=barrier;p.lastAttackAt=at}
