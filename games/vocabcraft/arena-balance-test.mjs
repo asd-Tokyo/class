@@ -4,8 +4,8 @@ import {initialGame,applyAction,stepClock,reward,COIN_VALUE,FIELD_CAP,EXPLORE_MS
 const deck=parseArenaCSV(fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8')),members={a:{name:'0001bob',joined:0},b:{name:'0002ann',joined:1}},t=100000;
 let checks=0;
 const ok=(v,msg)=>{assert.ok(v,msg);checks++},make=(opts={})=>initialGame(members,t,{expansion:true,worldVersion:2,...opts});
-ok(EXPLORE_MS===90000,'90s default');ok(COIN_VALUE.gold===10&&COIN_VALUE.silver===5&&COIN_VALUE.copper===1,'coin values');ok(FIELD_CAP===40,'field cap');
-for(const m of [1,3,5,7,10,15]){const g=make({minutes:m});ok(g.end-t===m*60000,'game length '+m);ok(g.exploreMs===(m===1?25000:90000),'default exploration '+m)}
+ok(EXPLORE_MS===60000,'60s default');ok(COIN_VALUE.gold===10&&COIN_VALUE.silver===5&&COIN_VALUE.copper===1,'coin values');ok(FIELD_CAP===40,'field cap');
+for(const m of [1,3,5,7,10,15]){const g=make({minutes:m});ok(g.end-t===m*60000,'game length '+m);ok(g.exploreMs===(m===1?25000:60000),'default exploration '+m)}
 for(const ms of [45000,60000,90000,120000,187000]){const g=make({exploreMs:ms}),s={};ok(g.exploreMs===ms,'configured '+ms);stepClock(g,s,deck,t+ms-1);ok(!s.a,'not early');stepClock(g,s,deck,t+ms);ok(s.a?.phase==='question','quiz begins at deadline')}
 ok(make({minutes:3,exploreMs:300000}).exploreMs===155000,'custom interval cannot consume whole match');
 const g=make({exploreMs:0}),s={};ok(g.exploreMs===0&&g.players.a.nextAt>g.end,'unlimited free mode');stepClock(g,s,deck,t+200000);ok(!s.a,'no auto quiz in free mode');

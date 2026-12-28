@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {initialGame} from './arena-core.mjs';
+import {RULES,activeMonsters,tickEncounters,headingOf,turnToward} from './arena-encounters.mjs';
+const t=100000;let checks=0;const ok=(v,m)=>{assert.ok(v,m);checks++};
+const make=(more={})=>initialGame({a:{name:'0001ren',joined:0}},t,{minutes:10,exploreMs:60000,batchSize:5,worldVersion:2,encounters:true,blueCount:1,redCount:1,...more}),ctx={walkable:()=>true,monsterWalkable:()=>true,safe:(x,z)=>({x,y:6,z})};
+let g=make(),s={};const pp=(at,x=0,z=0,hx=1,hz=0)=>({a:{x,y:0,z,at,hx,hz}});
+ok(RULES.monsterScale===2,'monster double render size');
+let h=headingOf(g,'a',{hx:3,hz:4});ok(Math.abs(h.x-.6)<1e-10&&Math.abs(h.z-.8)<1e-10,'normalize walking heading');
+h=headingOf(g,'a',{});ok(h.x===1&&h.z===0,'fallback spawn facing');
+tickEncounters(g,s,t+30000,pp(t+30000),ctx);
+let ms=activeMonsters(g);
+ok(ms.length===2&&ms.every(m=>m.x>0),'both ghosts spawn ahead of heading in clear terrain');
+ok(ms.every(m=>Math.hypot(m.x,m.z)>=10),'not instantaneous spawn/capture');
+const m=ms[0],startAngle=m.heading;
+tickEncounters(g,s,t+30300,pp(t+30300,0,5,0,1),ctx);
+ok(Math.abs(Math.atan2(Math.sin(m.heading-startAngle),Math.cos(m.heading-startAngle)))<=RULES.turnRate*.3+.61,'finite turn rate; no instant snap');
+ok(Math.abs(turnToward(0,Math.PI,.2))<=.2000001,'finite reversal');
+const oldx=m.x,oldz=m.z;
+tickEncounters(g,s,t+30600,pp(t+30600,-35,0,-1,0),ctx);
+ok(m.target===''&&m.restUntil>t+30600,'fast escape breaks target lock');
+ok(m.x===oldx&&m.z===oldz,'rest phase does not instantly retarget');
+tickEncounters(g,s,t+30900,pp(t+30900,-35,0,-1,0),ctx);
+ok(m.target==='','brief rest');
+g=make();tickEncounters(g,s,t+30000,pp(t+30000),ctx);const q=activeMonsters(g)[0];tickEncounters(g,s,t+35000,pp(t+35000,0,0),ctx);ok(q.target===''&&q.restUntil>t+35000,'five second chase release');
+console.log(checks+' chase, heading and escape assertions passed')

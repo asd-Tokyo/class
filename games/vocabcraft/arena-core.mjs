@@ -1,12 +1,12 @@
-import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor} from './arena-encounters.mjs?v=11';
+import {encountersInitial,tickEncounters,encounterAction,duelActive,duelFor} from './arena-encounters.mjs?v=12';
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=11';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=11';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=12';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=12';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {duelActive,duelFor};
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
-export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=90000, FEEDBACK_MS=4000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
+export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=60000, FEEDBACK_MS=4000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z,g)=>{const l=worldLimits(g);return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=l.min+1&&x<=l.max-1&&z>=l.min+1&&z<=l.max-1&&y>=0&&y<=l.maxY};
 export const blockKey=(x,y,z)=>x+'_'+y+'_'+z;
@@ -76,12 +76,13 @@ export function spawnCoins(generation,blocks={},random=Math.random,holes={},game
  return Object.fromEntries(slots.map((p,i)=>['g'+generation+'c'+i,{...p,kind:kinds[i]}]))
 }
 export function initialGame(members,now,settings){
- const minutes=[1,3,5,7,10,15].includes(settings.minutes)?settings.minutes:5;
+ const minutes=Number.isInteger(settings.minutes)&&(settings.minutes===1||settings.minutes>=3&&settings.minutes<=30)?settings.minutes:10;
+ const batchSize=Number.isInteger(settings.batchSize)&&settings.batchSize>=3&&settings.batchSize<=7?settings.batchSize:5;
  const configured=Number.isInteger(settings.exploreMs)&&settings.exploreMs>=0&&settings.exploreMs<=300000&&(settings.exploreMs===0||settings.exploreMs>=10000)?settings.exploreMs:EXPLORE_MS;
  const exploreMs=configured===0?0:Math.min(configured,minutes===1?25000:minutes*60000-25000),manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
  let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
- const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
+ const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);const encounter=encountersInitial(now,settings);if(encounter)game.encounter=encounter;return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -102,7 +103,7 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
 export function stepClock(game,sessions,deck,now,positions={}){
  if(game.status!=='playing')return false;
  if(now>=game.end){game.status='finished';for(const uid of Object.keys(sessions))sessions[uid]=null;return true}
- let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game)})||changed;
+ let changed=tickExpansion(game,now);if(game.encounter)changed=tickEncounters(game,sessions,now,positions,{walkable:(g,x,z)=>terrainBounds(x,-1,z,g)&&worldTerrainSolid(g,x,-1,z)&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z),monsterWalkable:(g,x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const a=x+dx,b=z+dz;if(!terrainBounds(a,-1,b,g)||!worldTerrainSolid(g,a,-1,b)||[0,1,2,3].some(y=>worldSolid(g,a,y,b)))return false}return true},safe:(x,z)=>safeRespawn(game.holes,game.blocks,x,z,game)})||changed;
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];if(duelActive(game,uid))continue;
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
   if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}changed=true;continue}
