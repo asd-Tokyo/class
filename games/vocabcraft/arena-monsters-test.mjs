@@ -5,7 +5,7 @@ import {RULES,monsterCounts,activeMonsters} from './arena-encounters.mjs';
 let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 const t=100000,deck=parseArenaCSV(fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'));
 const members=Object.fromEntries(Array.from({length:20},(_,i)=>['u'+i,{name:String(i).padStart(4,'0')+'test',joined:i}]));
-const mk=(opts={})=>initialGame(members,t,{worldVersion:2,expansion:true,encounters:true,...opts});
+const mk=(opts={})=>initialGame(members,t,{worldVersion:2,expansion:true,encounters:true,monsterInterval:60000,...opts});
 const positions=(at)=>Object.fromEntries(Object.keys(members).map((id,i)=>[id,{x:(i%5)*4-10,y:0,z:Math.floor(i/5)*4-5,at}]));
 let g=mk();ok(EXPLORE_MS===60000&&g.exploreMs===60000,'default exploration 60');ok(g.end===t+600000,'default 10 minutes');ok(g.batchSize===5,'default five questions');ok(g.encounter.blueCount===1&&g.encounter.redCount===1,'1 blue 1 red default');
 for(let m=3;m<=30;m++){const a=mk({minutes:m});ok(a.end===t+m*60000,'teacher minute '+m)}

@@ -12,8 +12,8 @@ for(const ms of [45000,60000,90000,120000,150000]){
  stepClock(g,s,deck,now+ms,pos(now+ms));assert.equal(activeMonsters(g).length,1);assert.equal(activeMonsters(g)[0].until,now+ms+15000);
  assert.equal(g.encounter.nextMonsterAt,now+ms*2);
 }
-assert.equal(make().encounter.monsterInterval,60000);
-const g=make(),p={x:.5,y:0,z:.5},m={x:-.5,z:.5};
+assert.equal(make().encounter.monsterInterval,90000);
+const g=make({monsterInterval:60000}),p={x:.5,y:0,z:.5},m={x:-.5,z:.5};
 for(const from of [p,{x:77.5,y:0,z:0.5},{x:-75.5,y:0,z:-75.5},{x:30.5,y:0,z:-2.5}]){
  const w=chooseKnockback(g,from,m,worldSolid,worldTerrainSolid,worldLimits,trampolineCell);
  assert.ok(w);assert.ok(Math.abs(Math.hypot(w.x-from.x,w.z-from.z)-50)<1e-6);assert.ok(worldTerrainSolid(g,Math.floor(w.x),-1,Math.floor(w.z)));assert.equal(w.y,0);

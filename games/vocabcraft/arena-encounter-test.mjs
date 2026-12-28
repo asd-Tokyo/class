@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {initialGame,applyAction,stepClock,parseArenaCSV,reward,duelActive} from './arena-core.mjs';
 import {RULES,duelFor} from './arena-encounters.mjs';
 const deck=parseArenaCSV(fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8')),members={aa:{name:'0001ren',joined:0},bb:{name:'0002kai',joined:1},cc:{name:'0003mai',joined:2}},t=100000;
-let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};const start=(extra={})=>initialGame(members,t,{minutes:5,batchSize:3,exploreMs:90000,worldVersion:2,expansion:true,encounters:true,blueCount:1,redCount:0,...extra});
+let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};const start=(extra={})=>initialGame(members,t,{minutes:5,batchSize:3,exploreMs:90000,worldVersion:2,expansion:true,encounters:true,monsterInterval:60000,blueCount:1,redCount:0,...extra});
 let g=start(),s={},p={aa:{x:0.5,y:0,z:.5},bb:{x:1.5,y:0,z:.5},cc:{x:2.5,y:0,z:.5}};
 const atPos=(at)=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,{...v,at}]));
 function act(uid,id,at,op='pick',answer){const pos=atPos(at);return applyAction(g,s,deck,uid,{op,id,seq:g.players[uid].ack+1,at,px:pos[uid].x,py:pos[uid].y,pz:pos[uid].z,...(answer!==undefined?{answer}:{})},pos[uid],at,Math.random,pos)}
