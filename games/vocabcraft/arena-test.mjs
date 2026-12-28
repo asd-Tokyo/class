@@ -7,7 +7,7 @@ const csv=fs.readFileSync(new URL('./arena-sample.csv',import.meta.url),'utf8'),
 ok(deck.length===15,'15 questions');ok(deck[0].seconds===10&&deck[1].seconds===20&&deck[2].seconds===30,'three durations');
 assert.throws(()=>parseArenaCSV(csv.replace(',10\n',',15\n')),/time_seconds/);tests++;
 assert.throws(()=>parseArenaCSV(csv.replace('time_seconds','seconds')),/time_seconds/);tests++;
-let t=100000,game=initialGame({a:{name:'Alice',joined:t},b:{name:'Bob',joined:t+1}},t,{minutes:7,batchSize:3}),S={};
+let t=100000,game=initialGame({a:{name:'Alice',joined:t},b:{name:'Bob',joined:t+1}},t,{minutes:7,batchSize:3,exploreMs:45000}),S={};
 ok(Object.keys(game.coins).length===100,'100 coins');let counts=Object.values(game.coins).reduce((a,c)=>(a[c.kind]=(a[c.kind]||0)+1,a),{});ok(counts.gold===20&&counts.silver===30&&counts.copper===50,'coin distribution');
 ok(Object.values(game.coins).filter(c=>c.y>1).length>=20,'on top of platforms');ok(new Set(Object.values(game.coins).map(c=>c.x+','+c.z)).size===100,'unique positions');
 let [id,c]=Object.entries(game.coins).find(([id,c])=>c.y<1);const act=(uid,op,fields,pos,at=t)=>applyAction(game,S,deck,uid,{op,seq:game.players[uid].ack+1,at,px:pos.x,py:pos.y,pz:pos.z,...fields},{...pos,at},at);
@@ -24,15 +24,15 @@ act('a','place',{x:b.x,y:1,z:b.z,type:'stone'},pp,t+4100);ok(game.blocks[blockKe
 act('b','place',{x:b.x,y:2,z:b.z,type:'wood'},pp,t+4200);ok(!game.blocks[blockKey(b.x,2,b.z)],'foreign plot blocked');
 stepClock(game,S,deck,t+44999);ok(!S.a&&!S.b,'45 second explore');
 stepClock(game,S,deck,t+45000);ok(S.a.step===1&&S.b.step===1&&S.a.deadline-S.a.start===10000,'batch begins');
-let first=S.a,at=t+46000;a: {act('a','answer',{id:first.id,answer:'2'},p,at);ok(S.a.phase==='feedback'&&S.a.ok&&S.a.reward===28,'correct early reward');ok(S.b.phase==='question','individual advance');ok(S.a.advanceAt===at+1250,'fast feedback');}
-stepClock(game,S,deck,at+1250);ok(S.a.step===2&&S.a.deadline-S.a.start===20000&&S.b.step===1,'next immediately without waiting first deadline');
-act('a','answer',{id:S.a.id,answer:'wrong'},p,at+1500);ok(S.a.phase==='feedback'&&!S.a.ok&&S.a.correctText==='go','written wrong shows correct');
-stepClock(game,S,deck,at+2750);ok(S.a.step===3&&S.a.deadline-S.a.start===30000,'third duration');
-act('a','answer',{id:S.a.id,answer:'3'},p,at+3000);ok(S.a.ok,'choice correct');
-stepClock(game,S,deck,at+4250);ok(!S.a&&game.players.a.nextAt===at+4250+45000,'return to exploration after 3');
-ok(reward(0,10000,0)===30&&reward(0,10000,9999)===15&&reward(0,10000,2000)>reward(0,10000,8000),'monotonic speed reward');
-for(let n of [4,5]){let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:n}),ss={};stepClock(g,ss,deck,45000);for(let step=1;step<=n;step++){let q=ss.a;ok(q.step===step,'batch '+n+' step '+step);applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+1251)}ok(!ss.a,'batch '+n+' finished')}
-let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3}),ss={};stepClock(g,ss,deck,45000);stepClock(g,ss,deck,55301);ok(ss.a.phase==='feedback'&&ss.a.timedOut&&ss.a.correctText==='played','timeout shows answer');stepClock(g,ss,deck,g.end+1);ok(g.status==='finished'&&!ss.a,'end clears session');
+let first=S.a,at=t+46000;a: {act('a','answer',{id:first.id,answer:'2'},p,at);ok(S.a.phase==='feedback'&&S.a.ok&&S.a.reward===34,'correct early reward');ok(S.b.phase==='question','individual advance');ok(S.a.advanceAt===at+4000,'fast feedback');}
+stepClock(game,S,deck,at+4000);ok(S.a.step===2&&S.a.deadline-S.a.start===20000&&S.b.step===1,'next immediately without waiting first deadline');
+act('a','answer',{id:S.a.id,answer:'wrong'},p,at+4200);ok(S.a.phase==='feedback'&&!S.a.ok&&S.a.correctText==='go','written wrong shows correct');
+stepClock(game,S,deck,at+8200);ok(S.a.step===3&&S.a.deadline-S.a.start===30000,'third duration');
+act('a','answer',{id:S.a.id,answer:'3'},p,at+8500);ok(S.a.ok,'choice correct');
+stepClock(game,S,deck,at+12500);ok(!S.a&&game.players.a.nextAt===at+12500+45000,'return to exploration after 3');
+ok(reward(0,10000,0)===35&&reward(0,10000,9999)===30&&reward(0,10000,2000)>reward(0,10000,8000),'monotonic speed reward');
+for(let n of [4,5]){let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:n,exploreMs:45000}),ss={};stepClock(g,ss,deck,45000);for(let step=1;step<=n;step++){let q=ss.a;ok(q.step===step,'batch '+n+' step '+step);applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+4001)}ok(!ss.a,'batch '+n+' finished')}
+let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3,exploreMs:45000}),ss={};stepClock(g,ss,deck,45000);stepClock(g,ss,deck,55301);ok(ss.a.phase==='feedback'&&ss.a.timedOut&&ss.a.correctText==='played','timeout shows answer');stepClock(g,ss,deck,g.end+1);ok(g.status==='finished'&&!ss.a,'end clears session');
 // New configurable exploration and manual world-return behavior.
 for (const duration of [15000,30000,45000,60000,90000]){
  let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3,exploreMs:duration}),ss={};
@@ -41,14 +41,14 @@ for (const duration of [15000,30000,45000,60000,90000]){
 for(const manual of [false,true]){
  let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3,exploreMs:45000,manualReturn:manual}),ss={};
  stepClock(g,ss,deck,45000);
- for(let j=0;j<3;j++){let q=ss.a;applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+1251);if(manual&&j<2){ok(ss.a.phase==='feedback'&&ss.a.step===j+1,'manual feedback after every answer');let now=q.start+1300;applyAction(g,ss,deck,'a',{op:'next',seq:g.players.a.ack+1,id:ss.a.id,at:now},null,now)}}
+ for(let j=0;j<3;j++){let q=ss.a;applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+4001);if(manual&&j<2){ok(ss.a.phase==='feedback'&&ss.a.step===j+1,'manual feedback after every answer');let now=q.start+1300;applyAction(g,ss,deck,'a',{op:'next',seq:g.players.a.ack+1,id:ss.a.id,at:now},null,now)}}
  if(manual){ok(ss.a?.phase==='feedback'&&ss.a.step===3,'manual final feedback remains');let now=ss.a.advanceAt+20000;stepClock(g,ss,deck,now);ok(ss.a?.phase==='feedback','manual waits for button');applyAction(g,ss,deck,'a',{op:'next',seq:g.players.a.ack+1,id:ss.a.id,at:now},null,now);ok(!ss.a&&g.players.a.nextAt===now+45000,'manual restarts full exploration')}
  else ok(!ss.a,'automatic return')
 }
 ok(buildBonus({buildValue:35})===30&&totalScore({earned:80,buildValue:35})===110,'bonus capped at 30');
 ok(sortedPlayers({a:{earned:20,buildValue:15,correct:1},b:{earned:30,buildValue:0,correct:2}})[0][0]==='a','combined leaderboard');
 ok(sortedPlayers({a:{earned:20,buildValue:15,correct:1},b:{earned:30,buildValue:0,correct:2}},'earned')[0][0]==='b','earned ranking');
-let gg=initialGame({a:{name:'a',joined:0},b:{name:'b',joined:1},c:{name:'c',joined:2}},0,{minutes:7,batchSize:3}),ss2={};
+let gg=initialGame({a:{name:'a',joined:0},b:{name:'b',joined:1},c:{name:'c',joined:2}},0,{minutes:7,batchSize:3,exploreMs:45000}),ss2={};
 gg.players.a.coins=80;gg.players.c.coins=80;let o=plotOrigin(1);for(let j=0;j<3;j++)gg.blocks[blockKey(o.x+j,0,o.z)]={x:o.x+j,y:0,z:o.z,owner:'b',type:'gem'};
 gg.players.b.built=3;gg.players.b.buildValue=9;
 const po={x:o.x+1,y:0,z:o.z+2};function rm(uid,x,at){applyAction(gg,ss2,deck,uid,{op:'remove',seq:gg.players[uid].ack+1,x,y:0,z:o.z,px:po.x,py:po.y,pz:po.z,at},{...po,at},at)}
@@ -67,14 +67,14 @@ stepClock(exit,qExit,deck,48000);ok(qExit.a.phase==='feedback'&&qExit.a.step===1
 applyAction(exit,qExit,deck,'a',{op:'next',seq:3,id:aQ.id,answer:'world',at:48001},null,48001);
 ok(!qExit.a&&exit.players.a.nextAt===93001,'exit resets exploration to full 45 seconds');ok(qExit.b!=null,'other student not affected');
 stepClock(exit,qExit,deck,93001);ok(qExit.a.step===1&&qExit.a.index===1,'next batch resumes first unseen question');
-let auto=initialGame({a:{name:'A',joined:0}},0,{minutes:7,batchSize:3,manualReturn:false}),aq={};stepClock(auto,aq,deck,45000);applyAction(auto,aq,deck,'a',{op:'answer',seq:1,id:aq.a.id,answer:'2',at:45001},null,45001);applyAction(auto,aq,deck,'a',{op:'next',seq:2,id:aq.a.id,answer:'world',at:45002},null,45002);ok(aq.a.phase==='feedback','automatic mode refuses exit');
+let auto=initialGame({a:{name:'A',joined:0}},0,{minutes:7,batchSize:3,manualReturn:false,exploreMs:45000}),aq={};stepClock(auto,aq,deck,45000);applyAction(auto,aq,deck,'a',{op:'answer',seq:1,id:aq.a.id,answer:'2',at:45001},null,45001);applyAction(auto,aq,deck,'a',{op:'next',seq:2,id:aq.a.id,answer:'world',at:45002},null,45002);ok(!aq.a&&auto.players.a.nextAt===90002,'automatic mode permits immediate return');
 let z=stickVector(0,0);ok(z.right===0&&z.forward===0,'stick center');
 z=stickVector(3,3,45);ok(z.right===0&&z.forward===0,'deadzone');
 z=stickVector(0,-45);ok(z.forward===1&&z.right===0,'stick forward');
 z=stickVector(90,0);ok(z.right===1&&z.knobX===45,'stick clamp');
 z=stickVector(30,30,45);ok(z.right>0&&z.forward<0&&Math.hypot(z.right,z.forward)<1,'analog diagonal');
 // Shared excavation and safe sky return.
-let digGame=initialGame({a:{name:'A',joined:0},b:{name:'B',joined:1}},0,{minutes:7,batchSize:3}),digS={};
+let digGame=initialGame({a:{name:'A',joined:0},b:{name:'B',joined:1}},0,{minutes:7,batchSize:3,exploreMs:45000}),digS={};
 const ground={x:0,z:0},foot={x:.5,y:0,z:.5};
 function dig(uid,y,at,loc=foot,x=ground.x,z=ground.z){return applyAction(digGame,digS,deck,uid,{op:'remove',seq:digGame.players[uid].ack+1,at,x,y,z,px:loc.x,py:loc.y,pz:loc.z},{...loc,at},at)}
 ok(terrainBounds(0,-1,0)&&terrainBounds(0,-3,0)&&!terrainBounds(0,-4,0),'three dig layers');ok(positionOk({x:0,y:-3,z:0})&&!positionOk({x:0,y:-6,z:0}),'underground positions');

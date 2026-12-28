@@ -1,10 +1,10 @@
 import {parseCSV,csvRows,grade,normalize,shuffle,escapeCSV} from './engine.mjs';
-import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=9';
-import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=9';
+import {SHOP,PADS,FIELD_CAP,active,distance,mineKind,expansionInitial,spawnLoot,tickExpansion,fieldAward,resetField,awardQuiz,lootPosition} from './arena-expansion.mjs?v=10';
+import {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell,trampolineLaunch} from './arena-world.mjs?v=10';
 export {WORLD_VERSION,isNewWorld,isLargeWorld,worldLimits,landmarkBlocks,landmarks,trampolines,worldArea,LANDMARK_BLOCKS,baseLandmark,riverCell,TRAMPOLINES,trampolineCell};
 export const availablePads=g=>isNewWorld(g)?[...PADS,...trampolines(g)]:PADS;
 export {escapeCSV,shuffle,SHOP,PADS,FIELD_CAP,active,mineKind,lootPosition};
-export const COIN_VALUE={gold:3,silver:2,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=45000, FEEDBACK_MS=1250, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
+export const COIN_VALUE={gold:10,silver:5,copper:1}, MATERIAL_COST={wood:1,stone:2,gem:3}, REMOVE_COST=20, MAX=40, EXPLORE_MS=90000, FEEDBACK_MS=4000, ATTACK_COOLDOWN_MS=8000, DEFENSE_COOLDOWN_MS=8000, BUILD_BONUS_CAP=30;
 export const GROUND_DEPTH=3, FALL_LIMIT=-4.2, MAX_EXCAVATED=1600;
 export const bounds=(x,y,z,g)=>{const l=worldLimits(g);return Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(z)&&x>=l.min+1&&x<=l.max-1&&z>=l.min+1&&z<=l.max-1&&y>=0&&y<=l.maxY};
 export const blockKey=(x,y,z)=>x+'_'+y+'_'+z;
@@ -28,8 +28,11 @@ export const canBuild=(g,p,x,y,z)=>{
 };
 export function rankingValue(p,mode='score'){return mode==='earned'?p.earned||0:mode==='correct'?p.correct||0:totalScore(p)}
 export function sortedPlayers(players,mode='score'){return Object.entries(players||{}).sort((a,b)=>rankingValue(b[1],mode)-rankingValue(a[1],mode)||b[1].correct-a[1].correct||b[1].earned-a[1].earned||a[1].plot-b[1].plot)}
-export const explorationMs=g=>g.exploreMs||EXPLORE_MS;
-export function reward(start,deadline,answeredAt){const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 15+Math.floor(15*remain)}
+export const explorationMs=g=>g.exploreMs??EXPLORE_MS;
+export const freeExploration=g=>g?.exploreMs===0;
+export const nextExplorationAt=(g,now)=>freeExploration(g)?g.end+1:now+explorationMs(g);
+export const feedbackDelay=g=>g?.manualReturn?1250:FEEDBACK_MS;
+export function reward(start,deadline,answeredAt){const duration=Math.max(1,deadline-start),remain=Math.max(0,Math.min(1,(deadline-answeredAt)/duration));return 30+Math.floor(5*remain)}
 // Parkour practice platforms: low, separate from all 40 plots. Each is one block high.
 export const platforms=[];for(let i=0;i<10;i++){const x=-21+(i%5)*10,z=i<5?-21:19;for(let dx=0;dx<2;dx++)for(let dz=0;dz<2;dz++)platforms.push({x:x+dx,y:0,z:z+dz})}
 const platformKeys=new Set(platforms.map(p=>blockKey(p.x,p.y,p.z)));
@@ -56,7 +59,14 @@ export function spawnCoins(generation,blocks={},random=Math.random,holes={},game
  for(const b of Object.values(blocks))if(b.y===0&&!worldSolid(g,b.x,1,b.z)&&!worldSolid(g,b.x,2,b.z)&&slots.length<35)add(b.x+.5,1.75,b.z+.5);
  const pool=[],outer=[],l=worldLimits(g);for(let x=l.min+2;x<=l.max-1;x++)for(let z=l.min+2;z<=l.max-1;z++)if(!used.has((x+.5)+'_'+(z+.5))&&!worldSolid(g,x,0,z)&&!worldSolid(g,x,1,z)&&!trampolineCell(g,x,z)&&worldTerrainSolid(g,x,-1,z))(Math.abs(x)<25&&Math.abs(z)<25?pool:outer).push([x,z]);
  const mix=p=>{for(let i=p.length-1;i>0;i--){let j=Math.min(i,Math.floor(random()*(i+1)));[p[i],p[j]]=[p[j],p[i]]}};
- mix(pool);mix(outer);if(isLargeWorld(g))for(const [x,z] of outer){if(slots.length>=45)break;add(x+.5,.82,z+.5)}
+ mix(pool);mix(outer);
+ // Keep most coins within the shared town, and reserve small clusters beside
+ // landmark approaches. The whole landscape stays editable and explorable.
+ if(isLargeWorld(g)){
+  const approaches=[[-25,-23],[-15,-23],[16,-28],[25,-26],[-26,4],[-18,33],[-7,32],[31,24],[31,-24]];
+  for(const [cx,cz] of approaches){let count=0;for(const [x,z] of outer){if(count>=2||slots.length>=49)break;if(Math.abs(x-cx)<=5&&Math.abs(z-cz)<=5&&add(x+.5,.82,z+.5))count++}}
+  for(const [x,z] of outer){if(slots.length>=52)break;if(Math.abs(x)<=45&&Math.abs(z)<=40)add(x+.5,.82,z+.5)}
+ }
  for(const [x,z] of [...pool,...outer]){if(slots.length>=100)break;add(x+.5, .82,z+.5)}
  if(slots.length!==100)throw Error(' coin spawn capacity');
  let kinds=Array.from({length:100},(_,i)=>i<20?'gold':i<50?'silver':'copper');
@@ -64,10 +74,12 @@ export function spawnCoins(generation,blocks={},random=Math.random,holes={},game
  return Object.fromEntries(slots.map((p,i)=>['g'+generation+'c'+i,{...p,kind:kinds[i]}]))
 }
 export function initialGame(members,now,settings){
- const configured=[15000,30000,45000,60000,90000].includes(settings.exploreMs)?settings.exploreMs:EXPLORE_MS,exploreMs=settings.expansion&&settings.minutes===1?Math.min(configured,25000):configured,manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
- let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:now+exploreMs});
+ const minutes=[1,3,5,7,10,15].includes(settings.minutes)?settings.minutes:5;
+ const configured=Number.isInteger(settings.exploreMs)&&settings.exploreMs>=0&&settings.exploreMs<=300000&&(settings.exploreMs===0||settings.exploreMs>=10000)?settings.exploreMs:EXPLORE_MS;
+ const exploreMs=configured===0?0:Math.min(configured,minutes===1?25000:minutes*60000-25000),manualReturn=!!settings.manualReturn,quizStartMode=settings.quizStartMode==='key'?'key':'auto',rankMode=['score','earned','correct'].includes(settings.rankMode)?settings.rankMode:'score';
+ let players={};Object.entries(members).sort((a,b)=>a[1].joined-b[1].joined||a[0].localeCompare(b[0])).forEach(([id,m],i)=>players[id]={name:m.name,plot:i,coins:0,earned:0,correct:0,attempts:0,built:0,buildValue:0,picked:0,removed:0,quizEarned:0,fieldEarned:0,ack:0,feedback:'',batch:0,cursor:0,nextAt:exploreMs===0?now+minutes*60000+1:now+exploreMs});
  if(settings.expansion)for(const [uid,p] of Object.entries(players))Object.assign(p,{uid,expanded:true,fieldRound:0,streak:0,batchCorrect:0,questionCount:0,reviewQueue:[],effects:{}});
- const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+settings.minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);return game
+ const game={...(settings.expansion?expansionInitial(now,settings):{}),...([1,WORLD_VERSION].includes(settings.worldVersion)?{worldVersion:settings.worldVersion}:{}),status:'playing',start:now,end:now+minutes*60000,batchSize:settings.batchSize,exploreMs,manualReturn,quizStartMode,rankMode,players,coins:{},generation:0,blocks:{},holes:{}};game.coins=spawnCoins(0,game.blocks,Math.random,game.holes,game);return game
 }
 const validId=s=>typeof s==='string'&&s.length>0&&s.length<=50;
 export function beginQuestion(game,uid,deck,at,step=1,previous=null){
@@ -83,7 +95,7 @@ export function finishQuestion(game,uid,s,deck,at,answer,timeout=false){
  if(!timeout||game.expansion)p.attempts++;if(ok){p.correct++;p.coins+=value;p.earned+=value;p.quizEarned=(p.quizEarned||0)+value}
  if(game.expansion){p.reviewQueue=(p.reviewQueue||[]).filter(v=>v.index!==s.index);if(!ok)p.reviewQueue.push({index:s.index,due:(p.questionCount||0)+3});p.reviewQueue=p.reviewQueue.slice(-12)}
  const extra=awardQuiz(p,game,s,ok,value,at);
- return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+FEEDBACK_MS}
+ return {...s,phase:'feedback',ok,reward:value+extra.bonus+extra.reviewBonus,...extra,answer:timeout?'':String(answer),correctAnswer:q.type==='choice'?q.answer:q.accepted.join(' / '),correctText:q.type==='choice'?q.options[Number(q.answer)-1]:q.accepted.join(' / '),timedOut:timeout,advanceAt:at+feedbackDelay(game)}
 }
 export function stepClock(game,sessions,deck,now){
  if(game.status!=='playing')return false;
@@ -91,8 +103,8 @@ export function stepClock(game,sessions,deck,now){
  let changed=tickExpansion(game,now);
  for(const [uid,p] of Object.entries(game.players)){let s=sessions[uid];
   if(s?.phase==='question'&&now>s.deadline+300){sessions[uid]=finishQuestion(game,uid,s,deck,now,'',true);changed=true;continue}
-  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=now+explorationMs(game);if(game.expansion)resetField(p)}changed=true;continue}
-  if(!s&&p.nextAt>0&&now>=p.nextAt){
+  if(s?.phase==='feedback'&&now>=s.advanceAt){if(game.manualReturn)continue;if(s.step<s.total){sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s)}else{sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}changed=true;continue}
+  if(!s&&!freeExploration(game)&&p.nextAt>0&&now>=p.nextAt){
    if(game.quizStartMode==='key'){sessions[uid]={phase:'ready',id:'ready'+(p.batch+1),readyAt:p.nextAt};p.nextAt=0}
    else sessions[uid]=beginQuestion(game,uid,deck,now);
    changed=true
@@ -111,12 +123,13 @@ export function applyAction(game,sessions,deck,uid,req,pos,now,random=Math.rando
   if(!s||s.phase!=='question'||s.id!==req.id||typeof req.answer!=='string'||!req.answer.trim())return fail('この問題は終了しています');
   const received=req.at;if(received<s.start||received>s.deadline)return fail('制限時間を過ぎました');
   sessions[uid]=finishQuestion(game,uid,s,deck,received,req.answer); // feedback begins at actual receive time, capped by host update
-  sessions[uid].advanceAt=Math.max(now,received)+FEEDBACK_MS;
+  sessions[uid].advanceAt=Math.max(now,received)+feedbackDelay(game);
   return true
  }
  if(req.op==='next'){
+  if(!s&&freeExploration(game)&&req.id==='free'&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
   if(s?.phase==='ready'&&s.id===req.id&&game.quizStartMode==='key'&&req.at>=s.readyAt&&now<game.end){sessions[uid]=beginQuestion(game,uid,deck,now);return true}
-  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'&&!game.manualReturn)return fail('途中離脱は設定されていません');if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=now+explorationMs(game);if(game.expansion)resetField(p)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
+  if(s?.phase==='feedback'&&s.id===req.id){if(req.answer==='world'||s.step>=s.total){sessions[uid]=null;p.nextAt=nextExplorationAt(game,now);if(game.expansion)resetField(p)}else sessions[uid]=beginQuestion(game,uid,deck,now,s.step+1,s);return true}
   return fail('次の問題に進めません')
  }
  if(s||p.nextAt>0&&(req.at>=p.nextAt||game.expansion&&now>=p.nextAt))return fail('探索時間が終了しました');
