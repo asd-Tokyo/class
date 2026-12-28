@@ -29,7 +29,7 @@ stepClock(game,S,deck,at+4000);ok(S.a.step===2&&S.a.deadline-S.a.start===20000&&
 act('a','answer',{id:S.a.id,answer:'wrong'},p,at+4200);ok(S.a.phase==='feedback'&&!S.a.ok&&S.a.correctText==='go','written wrong shows correct');
 stepClock(game,S,deck,at+8200);ok(S.a.step===3&&S.a.deadline-S.a.start===30000,'third duration');
 act('a','answer',{id:S.a.id,answer:'3'},p,at+8500);ok(S.a.ok,'choice correct');
-stepClock(game,S,deck,at+12500);ok(!S.a&&game.players.a.nextAt===at+12500+45000,'return to exploration after 3');
+stepClock(game,S,deck,at+12500);ok(!S.a&&game.players.a.nextAt===at+8500+650+45000,'return to exploration after 3');
 ok(reward(0,10000,0)===35&&reward(0,10000,9999)===30&&reward(0,10000,2000)>reward(0,10000,8000),'monotonic speed reward');
 for(let n of [4,5]){let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:n,exploreMs:45000}),ss={};stepClock(g,ss,deck,45000);for(let step=1;step<=n;step++){let q=ss.a;ok(q.step===step,'batch '+n+' step '+step);applyAction(g,ss,deck,'a',{op:'answer',seq:g.players.a.ack+1,id:q.id,answer:'x',at:q.start+1},null,q.start+1);stepClock(g,ss,deck,q.start+4001)}ok(!ss.a,'batch '+n+' finished')}
 let g=initialGame({a:{name:'a',joined:0}},0,{minutes:7,batchSize:3,exploreMs:45000}),ss={};stepClock(g,ss,deck,45000);stepClock(g,ss,deck,55301);ok(ss.a.phase==='feedback'&&ss.a.timedOut&&ss.a.correctText==='played','timeout shows answer');stepClock(g,ss,deck,g.end+1);ok(g.status==='finished'&&!ss.a,'end clears session');

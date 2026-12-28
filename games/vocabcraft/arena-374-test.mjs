@@ -38,7 +38,7 @@ const playerNet={online:false,demo:false,joining:false,subs:[]};
 let resets=0;
 const service={uid,now:()=>100000,d:{ref:()=>({}),onValue:()=>()=>{},onDisconnect:()=>({cancel:async()=>{},remove:async()=>{}})}};
 const ref={get:async p=>db[p],set:async(p,v)=>{db[p]=v},watch:(p,cb)=>{subs[p]=cb;return()=>{}},remove:async p=>{delete db[p]},ref:()=>({})};
-const pc=vm.createContext({net:playerNet,$:el,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},toast(){},syncGame(){},syncQuiz(){},endClass(){},reset(){resets++;vm.runInContext('leaveOnline()',pc);},console});
+const pc=vm.createContext({net:playerNet,$:el,initSound(){},cleanCode:s=>s,cleanNickname:s=>s,validNickname,firebase:async()=>service,access:()=>ref,Date,monsterVisual:{clear(){}},stopPositionHeartbeat(){},toast(){},syncGame(){},syncQuiz(){},endClass(){},reset(){resets++;vm.runInContext('leaveOnline()',pc);},console});
 vm.runInContext(code,pc);
 el('room3d').value=room;el('nick3d').value=name;await vm.runInContext('joinClass({preventDefault(){}})',pc);
 ok(playerNet.online&&db['members/a'].name===name&&el('joinStatus').textContent.includes('参加済み'),'participant real join handler');
