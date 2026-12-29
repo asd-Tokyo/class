@@ -12,9 +12,13 @@ let ms=activeMonsters(g);
 ok(ms.length===2&&Math.hypot(ms[0].x-ms[1].x,ms[0].z-ms[1].z)>=25,'ghosts spawn in different directions in clear terrain');
 ok(ms.every(m=>Math.hypot(m.x,m.z)>=10),'not instantaneous spawn/capture');
 const m=ms[0],startAngle=m.heading;
+// Isolate the studied monster after verifying the two-monster spawn.
+// Otherwise the second monster may catch the test player and invalidate the escape premise.
+g.encounter.monsters={[m.id]:m};
 tickEncounters(g,s,t+60300,pp(t+60300,m.x+10,m.z+5,0,1),ctx);
 ok(Math.abs(Math.atan2(Math.sin(m.heading-startAngle),Math.cos(m.heading-startAngle)))<=RULES.turnRate*.3+.01,'finite turn rate; no instant snap');
 ok(Math.abs(turnToward(0,Math.PI,.2))<=.2000001,'finite reversal');
+m.target="a";m.targetUntil=t+65000;m.restUntil=0;
 const oldx=m.x,oldz=m.z,farX=m.x+35,farZ=m.z;
 tickEncounters(g,s,t+60600,pp(t+60600,farX,farZ,1,0),ctx);
 ok(m.target===''&&m.restUntil>t+60600,'fast escape breaks target lock');

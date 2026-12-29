@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {initialGame,stepClock,applyAction,plotOrigin} from './arena-core.mjs';
+const html=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8'),host=fs.readFileSync(new URL('./arena-host.mjs',import.meta.url),'utf8');
+const g=initialGame({a:{name:'A',joined:0}},100000,{minutes:10,exploreMs:60000,expansion:true,worldVersion:2,encounters:true}),s={},deck=[{type:'choice',question:'q',options:['a','b','c','d'],answer:'1',seconds:20}];
+let count=0;const ok=(x,m)=>{assert.ok(x,m);count++};
+const code=html.split('\n').find(x=>x.includes('Number.isInteger(v.terrainRevision)'));
+const sig=(v)=>new Function('net','v',code+';return sig;')({world:v.players},v);
+const start=sig(g);ok(g.terrainRevision===0,'initial revision');g.players.a.coins=100;g.encounter.wave=7;ok(sig(g)===start,'score and monster movement skip static mesh serialization');
+const old=structuredClone(g),p=plotOrigin(g.players.a.plot),x=p.x,z=p.z,pos={x:x+2.5,y:0,z:z+2.5,at:100100};
+const action=(op,at,extras)=>applyAction(g,s,deck,'a',{op,seq:g.players.a.ack+1,at,px:pos.x,py:pos.y,pz:pos.z,...extras},{...pos,at},at);
+action('place',100100,{x,y:0,z,type:'wood'});ok(g.terrainRevision===1&&sig(g)!==start,'place dirties mesh');
+const src=host.slice(host.indexOf('function diff('),host.indexOf('async function tick('));const ctx=vm.createContext({eq:(a,b)=>JSON.stringify(a)===JSON.stringify(b)});vm.runInContext(src,ctx);const updates=ctx.diff(old,g,{},{});ok(updates['game/terrainRevision']===1&&Object.keys(updates).some(x=>x.startsWith('game/blocks/')),'revision and block written atomically');
+action('remove',100500,{x,y:0,z});ok(g.terrainRevision===2,'remove dirties mesh');const after=sig(g);stepClock(g,s,deck,101000);ok(sig(g)===after,'ordinary tick cannot invalidate geometry');
+const legacy=structuredClone(g);delete legacy.terrainRevision;const legacySig=sig(legacy);legacy.blocks['temp']={x:1,y:0,z:2};ok(sig(legacy)!==legacySig,'old host fallback compares geometry');
+console.log(count+' terrain revision and compatibility checks passed');
