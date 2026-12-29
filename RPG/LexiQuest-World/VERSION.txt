@@ -1,3 +1,4 @@
-LexiQuest World 0.2.4
+LexiQuest World 0.2.5
 2026-12-30
-Gemma 4, GPT-OSS 20B, PhoneLLM Mini Alpha 2; Command R teacher evaluation route (secrets required).
+Half-duplex NPC voice conversation, editable STT, optional auto-send and automatic next-turn recognition.
+Cloud AI worker unchanged. Browser SpeechRecognition/SpeechSynthesis used; no voice recording retained.
