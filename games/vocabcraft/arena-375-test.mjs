@@ -10,10 +10,10 @@ for(const manualReturn of [false,true]){
  const aId=s.a.id,bId=s.b.id,before=g.players.b.attempts;
  if(!manualReturn){stepClock(g,s,deck,s.a.advanceAt);ok(s.a.phase==='question'&&s.a.previousFeedbackId===aId,'auto advances with grace');}
  action(g,s,'a','next',aId,aTime+2500,'world',aTime+2700);
- ok(!s.a&&s.b&&g.players.a.exploreStartedAt===aTime+2500,'A return timestamp independent and late grace');
+ ok(!s.a&&s.b&&g.players.a.exploreStartedAt===aTime+2700,'A return timestamp independent from successful host return');
  action(g,s,'b','next',bId,bTime+4000,'world',bTime+4100);
- ok(!s.b&&g.players.b.nextAt-g.players.a.nextAt===3500,'B returned later');
- ok(explorationRemaining(g,'b',bTime+4100)-explorationRemaining(g,'a',bTime+4100)===3500,'HUD own remaining clocks differ');
+ ok(!s.b&&g.players.b.nextAt-g.players.a.nextAt===3400,'B returned later');
+ ok(explorationRemaining(g,'b',bTime+4100)-explorationRemaining(g,'a',bTime+4100)===3400,'HUD own remaining clocks differ');
  const aDue=g.players.a.nextAt,bDue=g.players.b.nextAt;
  stepClock(g,s,deck,aDue);ok(s.a?.phase==='question'&&!s.b,'A starts quiz while B explores');
  ok(s.a.index===1&&g.players.a.attempts===1&&g.players.b.attempts===before,'unanswered next question resumed; no duplicate score');
