@@ -62,7 +62,7 @@
  <div id="buildHud" hidden><b>建築モード</b><span id="tileText">タイルをクリック</span><select id="material" aria-label="建築素材"><option value="wood">木材</option><option value="stone">石材</option><option value="crystal">結晶</option></select><button id="placeBlock">置く</button><button id="removeBlock">撤去</button><button id="digBlock">掘る</button><button id="fillBlock">埋める</button></div>
 </div>
 <div id="title" class="title-screen">
- <div class="title-veil"></div><div class="title-inner"><div class="edition">LEXIQUEST WORLD &nbsp; / &nbsp; ONLINE BUILD 0.2.2</div><p class="kicker">ことばの力で、世界を取り戻せ。</p><h1>LexiQuest<span>WORLD</span></h1><div class="title-line"></div><div class="chapter-label">CHAPTER 01 &nbsp; <span>Save Our River</span></div><p>川の光が失われた街。仲間を選び、ことばを磨き、<br>英語で住人と交渉し、水の守護者に挑もう。</p><div class="title-actions"><button id="newBtn" class="primary">新しい冒険 <span>→</span></button><button id="continueBtn">続きから</button></div><button id="titleHelp" class="text-btn">操作方法・学習記録について</button><small class="disclaimer">オンライン試作版 • Chromebook対応設計 • ログイン・インストール不要</small></div>
+ <div class="title-veil"></div><div class="title-inner"><div class="edition">LEXIQUEST WORLD &nbsp; / &nbsp; ONLINE BUILD 0.2.3</div><p class="kicker">ことばの力で、世界を取り戻せ。</p><h1>LexiQuest<span>WORLD</span></h1><div class="title-line"></div><div class="chapter-label">CHAPTER 01 &nbsp; <span>Save Our River</span></div><p>川の光が失われた街。仲間を選び、ことばを磨き、<br>英語で住人と交渉し、水の守護者に挑もう。</p><div class="title-actions"><button id="newBtn" class="primary">新しい冒険 <span>→</span></button><button id="continueBtn">続きから</button></div><button id="titleHelp" class="text-btn">操作方法・学習記録について</button><small class="disclaimer">オンライン試作版 • Chromebook対応設計 • ログイン・インストール不要</small></div>
  <div class="title-footer"><span>EXPLORE · LEARN · RESTORE</span><span>3D / 1 STORY CHAPTER</span></div>
 </div>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="ゲームメニュー"><div class="panel" id="panel"><header class="modal-head"><div><span id="modalTag" class="eyeline"></span><h2 id="modalTitle"></h2></div><button id="closeModal" aria-label="閉じる">✕</button></header><div id="modalBody"></div></div></div>
@@ -558,6 +558,38 @@ function createWorld(canvas,callbacks={}){
  }
  g.LQWorld={createWorld,HUB,FIELD,BASE,terrain,SPAWNS};
 })(globalThis);
+</script><script>globalThis.LQ_CLOUD_ENDPOINT="https://lexiquest-npc.me-super2006.workers.dev";</script><script>(function(g){
+'use strict';
+const MODEL={gemma:'@cf/google/gemma-4-26b-a4b-it',gpt:'@cf/openai/gpt-oss-20b'};
+let endpoint='',code='',enabled=false;
+const configured=()=>{try{return typeof g.LQ_CLOUD_ENDPOINT==='string'?g.LQ_CLOUD_ENDPOINT:''}catch{return ''}};
+function url(v){
+ const u=new URL(v);
+ if(u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('接続先URLが正しくありません');
+ if(u.protocol!=='https:'||!u.hostname.endsWith('.workers.dev'))throw Error('Cloudflare WorkerのHTTPS URLを指定してください');
+ return u.origin;
+}
+async function call(path,body,signal){
+ const r=await fetch(endpoint+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify(body),signal,cache:'no-store',credentials:'omit'});
+ if(!r.ok)throw Object.assign(Error(r.status===429?'無料枠または回数上限に達しました':r.status===401?'接続コードを確認してください':'AIに接続できません'),{status:r.status});
+ return r.json();
+}
+async function connect({url:dest,access,consent},signal){
+ if(!consent)throw Error('外部AIの利用説明を確認してください');
+ endpoint=url(configured()||dest);code=String(access).trim();
+ if(code.length<20||code.length>128){code='';throw Error('教員用接続コードを確認してください')}
+ enabled=false;
+ try{const r=await call('/status',{},signal);if(!r.ok||r.primary!==MODEL.gemma||r.backup!==MODEL.gpt||r.thinking!==false)throw Error('対応するNPCサーバーではありません');enabled=true;return true}catch(e){code='';throw e}
+}
+function disconnect(){enabled=false;code=''}
+async function reply({npc,intent,message,history},signal){
+ if(!enabled)throw Error('not connected');
+ const t=performance.now();const r=await call('/npc',{npc,intent,message,history:history.slice(-2).map(x=>({input:x.input,reply:x.reply}))},signal);
+ if(!Object.values(MODEL).includes(r.model)||typeof r.reply!=='string'||!r.reply.trim()||r.reply.length>240)throw Error('invalid response');
+ return {reply:r.reply,model:r.model===MODEL.gemma?'Gemma 4':'GPT-OSS 20B',ms:Math.round(performance.now()-t)};
+}
+g.LQCloud={connect,disconnect,reply,ready:()=>enabled,configured};
+})(globalThis);
 </script><script>(function(){
 'use strict';
 const L=LQ,P=L.P,$=id=>document.getElementById(id), text=(el,v)=>{if(typeof el==='string')el=$(el);el.textContent=String(v??'')};
@@ -720,9 +752,9 @@ function bag(){let b=container(),grid=el('div','inv-list');for(const [id,item] o
 function journal(){let b=container();b.append(para('学習Lv.'+L.lvl(s)+' / '+s.xp+' XP　冒険XP '+s.adventureXp+'　戦闘勝利 '+L.winCount(s)+'回　語彙確認 '+L.totalCore(s)+'/21'));for(const [id,name] of L.EVT)b.append(add(el('div','event-row'),badge(id),el('span','',name),badge(s.events[id]?'完了':'未完了',s.events[id]?'':'pending')));b.append(el('h3','','集めた事実'));for(const q of P.gap){b.append(el('div','card',s.facts[q.fact]?q.response:'未取得の情報'))}const dlg=LQDialogue.ensure(s);b.append(el('h3','','会話で得た手がかり'),...Object.entries(LQDialogue.facts).filter(([id])=>dlg.clues[id]).map(([id,f])=>el('div','card',f)),para('NPC会話 '+dlg.log.length+' ターン記録（端末内のみ）','hint'));b.append(el('h3','','語彙の目標'),el('div','hint','各語：意味 / 想起 / 文脈 / 音声'),...P.words.map(w=>{let n=el('div','event-row',w.en+' / '+w.ja);n.append(badge(['m','r','c','l'].map(k=>L.known(s,k+'-'+w.id)?'✓':'–').join(' ')));return n}));
  b.append(el('h3','','練習記録'),...['bridge','river','pick up'].map(w=>el('div','event-row',w+'：録音発声 '+(s.sound[w]?.voice||0)+'回、代替 '+(s.sound[w]?.alt||0)+'回')),para('音声記録は発音の正確さの証明ではありません。会話の進行判定は語句と文脈に基づきます。自由会話の生成は任意の端末内LLM、未使用時はルール応答です。','hint'));
  b.append(row(btn('学習記録JSONを保存',()=>download('LexiQuest_River_学習記録.json',{pack:P.id,xp:s.xp,events:s.events,answers:s.answers,sound:s.sound,facts:s.facts,dialogue:LQDialogue.ensure(s),finished:s.finished})),btn('セーブを保存',()=>download('LexiQuest_save.json',s))));open('冒険手帳','JOURNAL & LEARNING LOG',b,{wide:true})}
-function menu(){let b=container();b.append(para('セーブ：'+(lastSaved?new Date(lastSaved).toLocaleTimeString('ja-JP'):'未保存')+' • 端末内のみ'),row(btn('保存して続ける',()=>{save(true);close(true)},'primary'),btn('タイトルへ戻る',()=>{save(true);screen='title';$('title').hidden=false;$('hud').hidden=true;W.setScreen(true);close(true);updateContinue()})),row(btn('セーブを書き出す',()=>download('LexiQuest_save.json',s)),btn('セーブを読み込む',()=>importSave()),btn('操作方法',help)));b.append(row(btn('NPC会話AIの設定',()=>npcAISettings(menu))));b.append(para('バージョン0.2.2、オンライン個人プレイ試作品。共有ハブ・Firebase保存は後続段階。','hint'));const st=W.stats();b.append(para('描画参考 '+st.fps+' fps / フレーム時間p95 '+st.p95+'ms（この端末の観測）','hint'));open('メニュー','SYSTEM',b)}
+function menu(){let b=container();b.append(para('セーブ：'+(lastSaved?new Date(lastSaved).toLocaleTimeString('ja-JP'):'未保存')+' • 端末内のみ'),row(btn('保存して続ける',()=>{save(true);close(true)},'primary'),btn('タイトルへ戻る',()=>{save(true);screen='title';$('title').hidden=false;$('hud').hidden=true;W.setScreen(true);close(true);updateContinue()})),row(btn('セーブを書き出す',()=>download('LexiQuest_save.json',s)),btn('セーブを読み込む',()=>importSave()),btn('操作方法',help)));b.append(row(btn('NPC会話AIの設定',()=>npcAISettings(menu))));b.append(para('バージョン0.2.3（クラウド会話対応）、オンライン個人プレイ試作品。共有ハブ・Firebase保存は後続段階。','hint'));const st=W.stats();b.append(para('描画参考 '+st.fps+' fps / フレーム時間p95 '+st.p95+'ms（この端末の観測）','hint'));open('メニュー','SYSTEM',b)}
 function importSave(){const input=el('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{if(!input.files[0]||input.files[0].size>2e6)throw Error('ファイルサイズ');const d=JSON.parse(await input.files[0].text());if(!L.sanitize(d))throw Error('互換性または形式');activate(d);toast('セーブを復元しました')}catch{toast('セーブの形式が正しくありません')}};input.click()}
-function help(){let b=container();b.append(para('PC：WASD / 矢印で移動、ドラッグで視点変更、Spaceでジャンプ、Shiftで走る。Fで近くのNPC・敵・施設を調べる。Vで一人称・三人称を切り替えます。'),para('スマートフォン：左のスティック、右側スワイプで視点変更。画面のボタンでジャンプ・探索。'),para('M：地図、R：ハブへ帰還／冒険再開、I：バッグ、T：復習、H：説明、Esc：メニュー。'),para('NPCに英語を自由入力し、橋や道の情報を集め、村長と交渉できます。AIを使わなくても進行可能。NPC画面の「AIを起動」でHugging Faceから約105MBモデルを取得できます。'),para('英語の正解が技を発動します。HPがなくなっても学習記録は失いません。音声練習は録音の発声区間のみ検出、マイクなしの代替も可能です。'),para('個人拠点：タイルをクリックして対象を選択し、置く・撤去・掘る・埋める。自分の土地だけ編集できます。'),row(btn('閉じる',()=>close(true),'primary')));open('操作と遊び方','HOW TO PLAY',b)}
+function help(){let b=container();b.append(para('PC：WASD / 矢印で移動、ドラッグで視点変更、Spaceでジャンプ、Shiftで走る。Fで近くのNPC・敵・施設を調べる。Vで一人称・三人称を切り替えます。'),para('スマートフォン：左のスティック、右側スワイプで視点変更。画面のボタンでジャンプ・探索。'),para('M：地図、R：ハブへ帰還／冒険再開、I：バッグ、T：復習、H：説明、Esc：メニュー。'),para('NPCに英語を自由入力し、橋や道の情報を集め、村長と交渉できます。AIを使わなくても進行可能。教員がクラウドAIを設定すればモデルのダウンロードなしで会話できます。'),para('英語の正解が技を発動します。HPがなくなっても学習記録は失いません。音声練習は録音の発声区間のみ検出、マイクなしの代替も可能です。'),para('個人拠点：タイルをクリックして対象を選択し、置く・撤去・掘る・埋める。自分の土地だけ編集できます。'),row(btn('閉じる',()=>close(true),'primary')));open('操作と遊び方','HOW TO PLAY',b)}
 function audioSettings(){let b=container(),sw=el('div','settings');for(let [key,lab] of [['bgm','BGM'],['sfx','効果音']]){const label=el('label','',lab+' '),ck=el('input');ck.type='checkbox';ck.checked=config[key];ck.onchange=()=>{config[key]=ck.checked;storeSettings();startSound()};label.append(ck);const rg=el('input');rg.type='range';rg.min='0';rg.max='1';rg.step='.05';rg.value=config[key+'Volume'];rg.oninput=()=>{config[key+'Volume']=Number(rg.value);storeSettings()};sw.append(row(label),rg)}b.append(sw,row(btn('閉じる',()=>close(true),'primary')));open('音量設定','AUDIO',b)}
 function bossGate(){let b=container(),gaps=L.bossGaps(s);b.append(para('学習Lv6とすべての必須任務が、守護者への挑戦資格になります。'));if(gaps.length)b.append(el('div','feedback wrong','未達成：\n'+gaps.join('\n')),row(btn('手帳を確認',journal),btn('閉じる',()=>close(true))));else if(s.events.E09)b.append(el('div','feedback','守護者の試練は完了。ハブで報告しましょう。'),row(btn('ハブで報告',()=>{worldMove('hub');W.teleport(LQWorld.HUB.find(p=>p.id==='report'));report()},'primary')));else {b.append(el('div','story','守護者: Show me what you learned.\n三つの試練：語彙の鍵・判断・ことばによる解決。'),row(btn('第'+(s.bossPhase+1)+'の試練へ',()=>{if(s.place!=='field'){worldMove('field');W.teleport(LQWorld.FIELD.find(p=>p.id==='boss'))}startBoss()},'primary')))}open('川の守護者','E09 · BOSS GATE',b)}
 function battlePanel(){const B=battle;if(!B)return;let b=container();let top=el('div','battle-top'),enemy=el('div','battle-enemy'),player=el('div','battle-enemy');enemy.append(el('strong','',B.name),el('div','monster',B.boss?'🔮':({grass:'🌱',fire:'🔥',water:'💧',lightning:'⚡'})[B.kind]),el('small','','HP '+B.hp+'/'+B.max));let hp=el('div','bbar');let fill=el('i');fill.style.width=100*B.hp/B.max+'%';hp.append(fill);enemy.append(hp);player.append(el('strong','','あなた　Lv.'+L.lvl(s)),el('div','monster','⚔'),el('small','','HP '+s.hp+'/'+L.maxHP(s)+'　SP '+s.sp+'/'+L.maxSP(s)));hp=el('div','bbar player');fill=el('i');fill.style.width=100*s.hp/L.maxHP(s)+'%';hp.append(fill);player.append(hp);top.append(enemy,player);b.append(top,el('div','battle-log',B.log||'技を選んで攻撃。英語の行為が技になります。'));
@@ -741,21 +773,19 @@ function victory(){let B=battle;if(!B)return;let b=battlePanel();if(B.boss){s.bo
 function defeat(){let b=battlePanel();b.append(el('div','feedback wrong','敗北しました。これまでの学習XPは保持されます。村へ帰還し回復して再挑戦できます。'),row(btn('村に戻る',()=>{leaveBattle(false);L.heal(s);if(s.place==='field')W.teleport(LQWorld.FIELD.find(p=>p.id==='fieldrest'));update();},'primary')));open('再挑戦しよう','DEFEAT',b,{kind:'battle'})}
 function leaveBattle(won){let B=battle;battle=null;W.endBattle();close(true);if(!won&&s.place==='field'&&B?.id!=='boss'){W.markDead(B.id);W.teleport({x:47,z:48})}save(true);hud()}
 // NPC dialogue: the world is paused while speaking; one shared local LLM for all characters.
-let npcAI=null,npcLoading=false,npcEnabled=false,npcError='',npcProgress=0;
+let npcLoading=false,npcError='';
 const D=LQDialogue;
-const hosted=()=>location.protocol!=='file:';
-function aiLabel(){return npcLoading?'準備中 '+npcProgress+'%':npcEnabled&&npcAI?.ready()?'端末内AI 起動済み':'軽量会話モード'}
-async function enableNPC(onProgress){
- if(npcLoading)return false;
- if(!hosted()){npcError='単体HTML版は軽量会話のみです。AI版ZIPを展開し、起動用ファイルで開いてください。';return false}
- npcLoading=true;npcError='';npcProgress=0;onProgress?.();
- try{npcAI ||= await import('./llm.mjs');await npcAI.load(n=>{npcProgress=n;onProgress?.()});npcEnabled=true;return true}
- catch(e){console.warn('NPC AI:',e);npcError='AIを準備できませんでした。通信・空きメモリを確認するか、軽量会話で続行できます。';npcEnabled=false;return false}
- finally{npcLoading=false;onProgress?.()}
-}
+function aiLabel(){return npcLoading?'接続確認中…':LQCloud.ready()?'クラウドAI 接続済み':'軽量会話モード'}
 function npcAISettings(back){
- const b=container();let status=el('div','feedback neutral',aiLabel()),detail=para('約105MBの SmolLM2-135M-Instruct。初回はHugging Faceからモデルを取得します。端末内で1モデルを共有し、実際の推論で文脈に合う応答を選択します。意図が不明なときは確認質問を返します。会話データの外部送信はありません。初回はモデルの読み込みが必要です。','hint');
- let load=btn('端末内AIを起動',async()=>{load.disabled=true;await enableNPC(refresh);refresh()},'primary'),off=btn('軽量モードにする',()=>{npcEnabled=false;refresh()});function refresh(){if(!status.isConnected)return;text(status,aiLabel()+(npcError?' / '+npcError:''));load.disabled=npcLoading||npcEnabled&&!!npcAI?.ready();off.disabled=!npcEnabled}b.append(status,detail,row(load,off),row(btn('戻る',back||(()=>close(true)))));open('NPC会話AI','LOCAL AI',b);refresh()
+ const b=container(),status=el('div','feedback neutral',aiLabel());
+ const dest=el('input','npc-input');dest.type='url';dest.placeholder='https://…workers.dev';dest.value=LQCloud.configured();dest.disabled=!!LQCloud.configured();
+ const code=el('input','npc-input');code.type='password';code.placeholder='教員が配布した接続コード';code.autocomplete='off';code.maxLength=128;
+ const accept=el('input');accept.type='checkbox';const label=el('label');label.append(accept,document.createTextNode(' 会話文をCloudflareの外部AIに送信することを確認しました。氏名や連絡先は入力しません。'));
+ const connect=btn('クラウドAIに接続',async()=>{connect.disabled=true;npcLoading=true;let abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000);npcError='';refresh();try{await LQCloud.connect({url:dest.value,access:code.value,consent:accept.checked},abort.signal);code.value=''}catch(e){npcError=e.message||'接続に失敗しました。'}finally{clearTimeout(timer);npcLoading=false;refresh()}},'primary');
+ const off=btn('軽量会話に切替',()=>{LQCloud.disconnect();refresh()});
+ function refresh(){if(!status.isConnected)return;text(status,aiLabel()+(npcError?' / '+npcError:''));connect.disabled=npcLoading;off.disabled=!LQCloud.ready()}
+ b.append(status,para('Gemma 4 26B（思考モードOFF）。モデル障害時はGPT-OSS 20Bに自動切替。モデルのダウンロード不要。接続未設定・上限到達時は軽量会話で継続できます。','hint'),para('クラウドAI接続先（設定済み）'),dest,para('接続コード'),code,label,row(connect,off),row(btn('戻る',back||(()=>close(true)))));
+ open('NPC会話AI','CLOUD AI',b);refresh()
 }
 function npcChat(id){
  const npc=D.NPC[id],d=D.ensure(s);if(!npc)return;
@@ -763,24 +793,24 @@ function npcChat(id){
  const b=el('div','npc-dialogue'),header=el('div','npc-header'),portrait=el('div','npc-portrait',({maya:'✿',theo:'⚑',nia:'✧',fisher:'♒',trader:'◆',council:'♜',report:'✿'})[id]),meta=add(el('div'),el('b','npc-name',npc.name),el('small','',npc.role)),status=el('span','npc-mode',aiLabel());header.append(portrait,meta,status);b.append(header);
  const goal=el('div','npc-goal'),log=el('div','npc-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');
  function line(who,txt,mode=''){let item=el('div','npc-line '+who);item.append(el('small','',who==='player'?'YOU':npc.name+(mode?' • '+mode:'')),el('div','npc-bubble',txt));if(who==='npc')item.append(btn('▶',()=>say(txt),'npc-speak'));log.append(item);log.scrollTop=log.scrollHeight;return item}
- const old=(d.history[id]||[]).slice(-8);line('npc',npc.initial);for(const item of old){line('player',item.input);line('npc',item.reply,item.mode==='llm'?'LOCAL AI':'')}
+ const old=(d.history[id]||[]).slice(-8);line('npc',npc.initial);for(const item of old){line('player',item.input);line('npc',item.reply,item.mode==='gemma'?'Gemma 4':item.mode==='gpt'?'GPT-OSS 20B':item.mode==='llm'?'旧端末内AI':'')}
  const input=el('input','npc-input');input.placeholder='英語で話す…';input.autocomplete='off';input.maxLength=180;input.setAttribute('aria-label','NPCへの英文');
  let send=btn('送信 →',()=>submit(),'primary'),hintOut=el('p','npc-hint'),hint=btn('ヒント',()=>{assisted=true;text(hintOut,id==='maya'&&!d.clues.river?'例：What is wrong with the river?':id==='theo'?'例：Can we cross the bridge?':id==='nia'&&!s.facts.path?'例：Which path can we use?':id==='nia'&&!s.facts.gloves?'例：What do we need to bring?':D.hint(s,id))},'tiny'),repeat=btn('▶ 最後の返答',()=>say(d.history[id]?.at(-1)?.reply||npc.initial),'tiny');
- let ai=btn('AIを起動（初回105MB）',async()=>{ai.disabled=true;await enableNPC(refreshAI);refreshAI()},'tiny'),manual=btn('軽量会話に切替',()=>{npcEnabled=false;if(abort)abort.abort();refreshAI()},'tiny');
+ let ai=btn('クラウドAI接続',()=>npcAISettings(()=>npcChat(id)),'tiny'),manual=btn('軽量会話に切替',()=>{LQCloud.disconnect();if(abort)abort.abort();refreshAI()},'tiny');
  const actions=el('div','npc-actions'),clueText=el('div','npc-clues');b.append(goal,el('p','hint','英語を入力して「送信」。何を聞けばよいか迷ったら「ヒント」を押しましょう。'),log,add(el('div','npc-compose'),input,send),row(hint,repeat,ai,manual),hintOut,clueText,actions);
- function refreshAI(){if(!alive)return;text(status,aiLabel());ai.disabled=npcLoading||npcEnabled&&!!npcAI?.ready();manual.disabled=!npcEnabled;if(npcError)text(hintOut,npcError)}
+ function refreshAI(){if(!alive)return;text(status,aiLabel());ai.disabled=npcLoading||waiting;manual.disabled=!LQCloud.ready();if(npcError)text(hintOut,npcError)}
  function refresh(){if(!alive)return;text(goal,'任務：'+(id==='nia'&&!s.facts.path?'どの道を使えるか英語で尋ねよう':id==='nia'&&!s.facts.gloves?'必要な道具を英語で尋ねよう':D.goal(s,id)));clueText.replaceChildren();const ids=({maya:['river'],theo:['bridge'],nia:['path','gloves'],fisher:['fish','treasure'],trader:['trade'],council:[],report:[]})[id];for(const k of ids)if(d.clues[k])clueText.append(el('span','badge','✓ '+D.facts[k]));actions.replaceChildren();if(id==='maya'&&d.clues.river)actions.append(btn('重点語を調べる →',discovery,'primary'));if(id==='council'&&s.events.E08)actions.append(btn('作戦成立：冒険へ →',()=>worldMove('field'),'primary'));if(id==='report'&&s.finished)actions.append(btn('第1章クリア →',report,'primary'));if((id==='theo'&&s.facts.bridge)||(id==='nia'&&s.facts.path&&s.facts.gloves))actions.append(btn('現在の任務に進む',goNextQuest,'primary'));if(id==='fisher'&&d.clues.treasure)actions.append(btn('宝箱の位置を地図で確認',mapMenu));refreshAI()}
  async function submit(){
   if(waiting||!alive||s!==chatState)return;const raw=input.value.trim();if(!raw)return;input.value='';waiting=true;input.disabled=send.disabled=true;line('player',raw);text(hintOut,'');const seq=++sequence;
   let r=D.classify(s,id,raw);if(clarify&&D.yes(L.norm(raw))&&!/\b(no|not|dont|cannot)\b/.test(L.norm(raw))){r=D.classify(s,id,clarify);assisted=true}clarify=null;let response=r.options[(d.history[id]?.length||0)%r.options.length],mode='rule',ms=0;let pending;
-  if(npcEnabled&&npcAI?.ready()&&r.options.length>1){
-   pending=line('npc','Thinking…','LOCAL AI');abort=new AbortController();const timer=setTimeout(()=>abort?.abort(),12000);
-   try{const possible=r.intent==='repair'?D.clarification(s,id):[];
-    const choices=possible.length?[...possible.map(x=>x[0]),'Sorry, I did not understand. Please ask again.']:r.options;
-    const out=await npcAI.choose({persona:npc.persona,context:d.history[id]?.at(-1)?.reply||npc.initial,utterance:raw,options:choices},abort.signal);ms=out.ms;if(out.valid){response=out.out;mode='llm';const match=possible.find(x=>x[0]===response);if(match)clarify=match[1]}else mode='fallback'}catch(e){mode='fallback';console.warn('NPC AI generation',e)}finally{clearTimeout(timer);abort=null;pending?.remove()}
+  if(LQCloud.ready()){
+   pending=line('npc','考え中…','CLOUD AI');abort=new AbortController();const timer=setTimeout(()=>abort?.abort(),19000);
+   try{const out=await LQCloud.reply({npc:id,intent:r.intent,message:raw,history:d.history[id]||[]},abort.signal);response=out.reply;mode=out.model==='Gemma 4'?'gemma':'gpt';ms=out.ms;}
+   catch(e){mode='fallback';if(alive&&seq===sequence)text(hintOut,e.status===429?'AIの上限に達しました。軽量会話で続けます。':'AIに接続できません。軽量会話で続けます。');if(e.status===401||e.status===429)LQCloud.disconnect();}
+   finally{clearTimeout(timer);abort=null;pending?.remove()}
   }
   if(!alive||seq!==sequence||s!==chatState)return;
-  const fresh=D.apply(s,id,r,raw,response,mode,ms,assisted);assisted=false;line('npc',response,mode==='llm'?'LOCAL AI':mode==='fallback'?'支援応答':'軽量');if(fresh){sfx('win');toast('新しい手がかり・報酬を獲得！')}else sfx('move');if(r.hint)text(hintOut,'ヒント：'+D.hint(s,id));
+  const fresh=D.apply(s,id,r,raw,response,mode,ms,assisted);assisted=false;line('npc',response,mode==='gemma'?'Gemma 4':mode==='gpt'?'GPT-OSS 20B':mode==='fallback'?'支援応答':'軽量');if(fresh){sfx('win');toast('新しい手がかり・報酬を獲得！')}else sfx('move');if(r.hint)text(hintOut,'ヒント：'+D.hint(s,id));
   update();refresh();waiting=false;input.disabled=send.disabled=false;input.focus();log.scrollTop=log.scrollHeight;
  }
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}});
@@ -803,14 +833,4 @@ document.addEventListener('keydown',e=>{if(typing(e))return;if(e.code==='Escape'
 document.addEventListener('keyup',e=>W?.key.delete(e.code));window.addEventListener('blur',()=>{W?.key.clear();W?.setJoy(0,0);W?.setRun(false);save()});window.addEventListener('pagehide',()=>{save();releaseRecording()});document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});setInterval(()=>{if(dirty&&screen==='play')save()},5000);updateContinue();
 })();
 </script>
-<script>
-if ('serviceWorker' in navigator && window.isSecureContext && location.protocol!=='file:') {
-  const key='lexiquest-web-v021-coi-reloaded';
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!window.crossOriginIsolated && !sessionStorage.getItem(key) && document.getElementById('title') && !document.getElementById('title').hidden && document.getElementById('modal').hidden){
-      sessionStorage.setItem(key,'1');location.reload();
-    }
-  });
-  navigator.serviceWorker.register('./coi.js',{scope:'./'}).catch(()=>{});
-}
-</script></body></html>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.getRegistration(location.href).then(r=>{if(r&&r.scope===new URL("./",location.href).href&&r.active?.scriptURL===new URL("coi.js",location.href).href)r.unregister()}).catch(()=>{});}</script></body></html>

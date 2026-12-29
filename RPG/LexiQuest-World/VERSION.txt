@@ -1,1 +1,4 @@
-LexiQuest World v0.2.2 — guided quest and navigation update
+LexiQuest World 0.2.3
+2026-12-30
+Cloudflare Workers AI: Gemma 4 26B A4B (thinking OFF), GPT-OSS 20B fallback.
+Cloud inference requires teacher access code and explicit opt-in. No LLM download.
