@@ -47,6 +47,8 @@
 .quest-onboarding{white-space:pre-line}
 @media(max-width:550px){#toast{top:auto;bottom:290px;max-width:85vw}.location{max-width:43vw;overflow:hidden;text-overflow:ellipsis}}
 .npc-voice{border:1px solid #567a7d;border-radius:12px;padding:9px 11px;background:#182d38;display:grid;gap:6px}.npc-voice .row{margin:0;gap:8px;align-items:center;flex-wrap:wrap}.npc-voice .hint{margin:0;font-size:10px;color:#b3c9cf;line-height:1.45}.npc-voice-status{font-size:13px;font-weight:bold;color:#b4e9dd;min-height:1.4em}.npc-voice .voice-mic{background:#22585b;color:#f0fffe;border:1px solid #74c5bb;min-height:42px}.npc-voice[data-state=listening]{border-color:#ff8f80;background:#3b292c}.npc-voice[data-state=listening] .voice-mic{background:#b54543;border-color:#ffb2a3}.npc-voice[data-state=speaking]{border-color:#86a7ff}.npc-voice[data-state=waiting]{border-color:#dbbe72}.npc-voice label{font-size:12px;display:inline-flex;gap:5px;align-items:center;color:#eff7f5}.npc-interim{font-size:12px;color:#f7e5a5;white-space:pre-wrap;overflow-wrap:anywhere}.npc-voice [hidden]{display:none!important}@media(max-width:550px){.npc-voice{padding:6px;gap:4px}.npc-voice .hint{font-size:10px}.npc-voice .voice-mic{flex:1}.npc-log{max-height:28vh}}
+/* Learning City: colorful, low-load 2D activity rooms inside the 3D hub */
+.prep-home,.prep-room,.prep-arcade{display:grid;gap:13px}.prep-hero{background:linear-gradient(125deg,#18385e,#205c68 55%,#645c91);border:1px solid #7aa9be;border-radius:14px;padding:15px 18px;position:relative;overflow:hidden}.prep-hero:after{content:'✦';position:absolute;font-size:135px;color:#fff1;right:10px;top:-18px;pointer-events:none}.prep-hero h2{margin:6px 0;font-size:clamp(19px,4vw,31px);color:#fff9d7}.prep-hero .lead{font-size:13px;margin:4px 0;max-width:630px;color:#e8f3f8}.prep-campus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.prep-facility{display:grid;align-content:start;gap:5px;border-radius:12px;border:1px solid #557c94;background:linear-gradient(155deg,#283d5b,#16313c);padding:12px;min-width:0}.prep-facility[data-kind=lab]{background:linear-gradient(155deg,#2b6256,#163c3c)}.prep-facility[data-kind=target]{background:linear-gradient(155deg,#384f84,#213955)}.prep-facility[data-kind=typing]{background:linear-gradient(155deg,#724c80,#363152)}.prep-facility[data-kind=platform]{background:linear-gradient(155deg,#32674c,#203b49)}.prep-facility[data-kind=transfer]{background:linear-gradient(155deg,#705e44,#353f4e)}.prep-icon{font-size:40px;color:#d4ffd6;text-shadow:0 0 18px #c4e7ff66}.prep-facility h3{margin:0;font-size:16px}.prep-facility .lead{margin:2px 0;font-size:12px;line-height:1.4}.prep-progress,.prep-goal{color:#c7f4df;background:#132e3c;border:1px solid #427e7d;border-radius:8px;padding:8px;font-weight:bold;font-size:13px}.prep-scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.prep-scene{display:grid;justify-items:center;gap:7px;background:linear-gradient(#6fc3d2,#396a78);color:white;border:2px solid #91c4af;min-width:0;padding:10px}.prep-scene.selected{border-color:#ffe28e;box-shadow:0 0 14px #fdda8666}.scene-art{font-size:clamp(30px,8vw,72px)}.prep-evidence,.prep-question{background:#122d3a;border:1px solid #578d9a;border-radius:10px;padding:12px;display:grid;gap:7px;line-height:1.5}.prep-sentence{color:#a7eecf;font-weight:bold;font-size:clamp(16px,3vw,22px)}.prep-transfer{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prep-landscape{position:relative;border-radius:14px;border:2px solid #98bc9b;overflow:hidden}.prep-landscape svg{display:block;width:100%;height:auto}.prep-hotspot{position:absolute;transform:translate(-50%,-50%);background:#1e4559ed;color:#fff9d0;border:2px solid #ffdc81;box-shadow:0 0 15px #f7df8880;font-size:clamp(9px,2vw,13px);padding:7px;white-space:nowrap;z-index:1}.prep-lab-detail{min-height:56px}.prep-clue-list{font-size:13px;color:#c6e2bf}.prep-arcade .prep-hero{padding:10px}.prep-game-hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;color:#e0f6ff}.prep-game-hud b{color:#ffe796}.prep-clock{height:8px;min-width:85px;flex:1;background:#1a3c47;border-radius:6px;overflow:hidden}.prep-clock i{display:block;height:100%;background:linear-gradient(90deg,#5ec9b3,#f5db73);transition:width .1s}.prep-game-question{background:#1a3651;border:1px solid #6b91bb;border-radius:10px;padding:10px;display:grid;gap:6px;text-align:center}.prep-prompt{font-size:clamp(17px,3.5vw,26px);font-weight:bold;color:#fff8d4}.prep-feedback{min-height:23px;font-weight:bold;color:#ffe2a0;text-align:center;font-size:14px}.prep-game-lane{display:grid;gap:8px}.prep-runner-track{height:110px;position:relative;overflow:hidden;background:repeating-linear-gradient(115deg,#355b7a 0 22px,#274467 22px 44px);border:2px solid #7ca5c2;border-radius:12px}.prep-runner-track:before{content:'';position:absolute;left:0;right:0;bottom:15px;height:4px;background:repeating-linear-gradient(90deg,#fff 0 17px,transparent 17px 32px)}.prep-runner{position:absolute;top:30px;left:8%;font-size:21px;color:#ffec99;background:#244963;padding:14px 10px;border:1px solid #a2c5d6;border-radius:8px;transition:left .1s}.prep-runner-flag{position:absolute;right:8px;top:39px;font-size:29px}.prep-type-input{flex:1;min-width:0;border:2px solid #63c7d1;background:#102b42;border-radius:9px;color:#fff;padding:12px;font-size:20px}.prep-target-arena{position:relative;width:100%;height:250px;background:radial-gradient(ellipse at center,#517d8e,#192b55 85%);border:2px solid #739cca;border-radius:12px;overflow:hidden}.prep-floating-target{position:absolute;left:10%;top:calc(9% + var(--lane)*22%);border-radius:40px;min-width:98px;max-width:44%;padding:11px 13px;color:#142639;background:linear-gradient(140deg,#f7dd80,#72e8d1);border:2px solid white;font-size:15px;font-weight:bold;box-shadow:0 0 16px #8afeea66;animation:prep-float var(--duration) ease-in-out var(--delay) infinite alternate;white-space:normal}.prep-floating-target.hit{filter:brightness(1.5);opacity:.65;animation-play-state:paused}.prep-beam{position:absolute;left:50%;bottom:0;width:5px;height:100%;background:#ffec93;opacity:0;pointer-events:none;transform:rotate(18deg);z-index:2}.prep-beam.fire{animation:prep-flash .25s ease-out}.prep-platform-canvas{width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#193a68;border:1px solid #79acd1}.prep-platform-direct{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.prep-platform-direct .hint{flex-basis:100%;margin:0;color:#a3c9d7}.prep-touch{touch-action:none;min-width:52px}.prep-clear{font-size:34px;text-align:center;color:#ffe59a;padding:10px}.prep-arcade .row{flex-wrap:wrap}.prep-arcade label,.prep-home label{font-size:13px}@keyframes prep-float{from{left:8%;transform:translateY(-3px)}to{left:54%;transform:translateY(3px)}}@keyframes prep-flash{0%{opacity:.85}100%{opacity:0}}@media(max-width:650px){.prep-campus{grid-template-columns:repeat(2,minmax(0,1fr))}.prep-transfer{grid-template-columns:1fr}.prep-hero{padding:10px}.prep-hotspot{padding:5px;font-size:10px}.prep-floating-target{font-size:13px;padding:7px 10px}.prep-target-arena{height:205px}}@media(prefers-reduced-motion:reduce){.prep-floating-target{animation:none;left:25%}.prep-runner{transition:none}}
 </style></head>
 <body>
 <div id="game" aria-label="3D冒険ワールド"><canvas id="world" tabindex="0"></canvas></div>
@@ -63,7 +65,7 @@
  <div id="buildHud" hidden><b>建築モード</b><span id="tileText">タイルをクリック</span><select id="material" aria-label="建築素材"><option value="wood">木材</option><option value="stone">石材</option><option value="crystal">結晶</option></select><button id="placeBlock">置く</button><button id="removeBlock">撤去</button><button id="digBlock">掘る</button><button id="fillBlock">埋める</button></div>
 </div>
 <div id="title" class="title-screen">
- <div class="title-veil"></div><div class="title-inner"><div class="edition">LEXIQUEST WORLD &nbsp; / &nbsp; ONLINE BUILD 0.2.5</div><p class="kicker">ことばの力で、世界を取り戻せ。</p><h1>LexiQuest<span>WORLD</span></h1><div class="title-line"></div><div class="chapter-label">CHAPTER 01 &nbsp; <span>Save Our River</span></div><p>川の光が失われた街。仲間を選び、ことばを磨き、<br>英語で住人と交渉し、水の守護者に挑もう。</p><div class="title-actions"><button id="newBtn" class="primary">新しい冒険 <span>→</span></button><button id="continueBtn">続きから</button></div><button id="titleHelp" class="text-btn">操作方法・学習記録について</button><small class="disclaimer">オンライン試作版 • Chromebook対応設計 • ログイン・インストール不要</small></div>
+ <div class="title-veil"></div><div class="title-inner"><div class="edition">LEXIQUEST WORLD &nbsp; / &nbsp; ONLINE BUILD 0.3.0</div><p class="kicker">ことばの力で、世界を取り戻せ。</p><h1>LexiQuest<span>WORLD</span></h1><div class="title-line"></div><div class="chapter-label">CHAPTER 01 &nbsp; <span>Save Our River</span></div><p>川の光が失われた街。仲間を選び、ことばを磨き、<br>英語で住人と交渉し、水の守護者に挑もう。</p><div class="title-actions"><button id="newBtn" class="primary">新しい冒険 <span>→</span></button><button id="continueBtn">続きから</button></div><button id="titlePrepBtn" class="text-btn">学習都市を試す（2D体験・保存なし）</button><button id="titleHelp" class="text-btn">操作方法・学習記録について</button><small class="disclaimer">オンライン試作版 • Chromebook対応設計 • ログイン・インストール不要</small></div>
  <div class="title-footer"><span>EXPLORE · LEARN · RESTORE</span><span>3D / 1 STORY CHAPTER</span></div>
 </div>
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="ゲームメニュー"><div class="panel" id="panel"><header class="modal-head"><div><span id="modalTag" class="eyeline"></span><h2 id="modalTitle"></h2></div><button id="closeModal" aria-label="閉じる">✕</button></header><div id="modalBody"></div></div></div>
@@ -142,7 +144,19 @@ const review=[
  mk('rv2','text','別の場面：道が閉鎖。 We ___ use another path.（〜しなければならない）','have to'),
  mk('rv3','choice','別の場面：We have to walk because the bus is full. 理由は？','The bus is full.',['The path is dirty.','The bus is full.','We like fish.'])
 ];
-g.LQPack={id:'river-01',version:1,title:'Save Our River',subtitle:'失われた水の光',words,vocab,grammar,scoutText,scout,gap,routes,council,boss,report,review};
+// Original lesson-specific content, reusable activity data.
+const prep={
+ introduction:'A river near our town has a problem. Let’s find out why.',
+ places:[{id:'river',name:'川',en:'river',icon:'🌊',sentence:'I see trash near the river.'},{id:'park',name:'公園',en:'park',icon:'🌳',sentence:'I see trash in the park.'},{id:'street',name:'道',en:'street',icon:'🚲',sentence:'I see trash on the street.'}],
+ clues:[
+ {id:'water',label:'川の水',icon:'🌊',english:'The river is dirty.',prompt:'What is dirty?',promptJa:'何が汚れていますか？',options:['The river.','The bridge.','The park.'],answer:'The river.',words:['river','dirty']},
+ {id:'waste',label:'川辺のごみ',icon:'🧴',english:'There is trash by the river.',prompt:'What is by the river?',promptJa:'川のそばに何がありますか？',options:['Trash.','A dog.','A boat.'],answer:'Trash.',words:['trash']},
+ {id:'sign',label:'橋の掲示',icon:'🌉',english:'The bridge is closed. Use the east path.',prompt:'Which way can we use?',promptJa:'どの道を使えますか？',options:['The bridge.','The east path.','The west path.'],answer:'The east path.',words:['bridge','path']},
+ {id:'poster',label:'清掃のポスター',icon:'🧹',english:'We can clean the river. Pick up trash.',prompt:'What can we do?',promptJa:'何ができますか？',options:['Pick up trash.','Close the school.','Leave the trash.'],answer:'Pick up trash.',words:['clean','pickup']}
+ ],
+ transfer:[{id:'transfer1',english:'There is trash in the park.',prompt:'What can you do?',promptJa:'あなたは何ができますか？',options:['I can pick up trash.','I can close the bridge.','I can make trash.'],answer:'I can pick up trash.'},{id:'transfer2',english:'The water is dirty. The fish need help.',prompt:'Why should we help?',promptJa:'なぜ助ける必要がありますか？',options:['Because the water is dirty.','Because the park is clean.','Because the bridge is new.'],answer:'Because the water is dirty.'}]
+};
+g.LQPack={prep,id:'river-01',version:1,title:'Save Our River',subtitle:'失われた水の光',words,vocab,grammar,scoutText,scout,gap,routes,council,boss,report,review};
 })(typeof globalThis!=='undefined'?globalThis:window);
 </script><script>/* LexiQuest game rules, deterministic and DOM-independent. */
 (function(g){
@@ -171,7 +185,7 @@ const byId=Object.fromEntries(ALLCARDS.map(q=>[q.id,q]));
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const norm=s=>String(s??'').normalize('NFKC').trim().toLowerCase().replace(/[.!?。！？,，’']/g,'').replace(/\s+/g,' ');
 const answerCorrect=(q,v)=>[q.answer,...(q.accepted||[])].some(a=>norm(a)===norm(v));
-const fresh=(pet='rivel',job='braver',avatar=0)=>({version:1,pack:P.id,packVersion:P.version,avatar,job,pet,team:[pet],pets:{[pet]:{xp:0,evolved:false}},xp:0,adventureXp:0,coins:30,hp:100,sp:40,bag:{wood:4,stone:2,grass:3,fruit:2,ether:1,bait:1},gear:{},owned:{},facilities:{},words:{},sound:{},answers:{},events:{},facts:{},wins:{},ledger:{},progress:{},build:{},mined:{},gather:{},place:'hub',positions:{hub:{x:32,z:33,yaw:0},field:{x:47,z:48,yaw:0},base:{x:13,z:16,yaw:0}},bossPhase:0,finished:false,created:Date.now()});
+const fresh=(pet='rivel',job='braver',avatar=0)=>({version:1,pack:P.id,packVersion:P.version,avatar,job,pet,team:[pet],pets:{[pet]:{xp:0,evolved:false}},xp:0,adventureXp:0,coins:30,hp:100,sp:40,bag:{wood:4,stone:2,grass:3,fruit:2,ether:1,bait:1},gear:{},owned:{},facilities:{},words:{},sound:{},answers:{},events:{},facts:{},wins:{},ledger:{},progress:{},build:{},mined:{},gather:{},place:'hub',positions:{hub:{x:32,z:33,yaw:0},field:{x:47,z:48,yaw:0},base:{x:13,z:16,yaw:0}},bossPhase:0,finished:false,created:Date.now(),prep:g.LQPrep?.blank(true)});
 const lvl=s=>LEVELS.filter(v=>s.xp>=v).length;
 const maxHP=s=>100+5*(lvl(s)-1);
 const maxSP=s=>40+5*(lvl(s)>=3)+5*(lvl(s)>=5);
@@ -191,9 +205,9 @@ function recordAnswer(s,id,correct,hint=false){const q=byId[id];if(!q)return {ea
 function learnWord(s,id){if(!P.words.some(w=>w.id===id))return false;if(!s.words[id])s.words[id]=true;return true;}
 function soundPractice(s,word,mode){if(!['bridge','river','pick up'].includes(word)||!['voice','alt'].includes(mode))return false;const n=s.sound[word]||(s.sound[word]={voice:0,alt:0});if(n.voice+n.alt>=5)return false;n[mode]++;return true}
 function updateEvents(s){
- if(P.words.every(w=>s.words[w.id]))finish(s,'E01');
+ if(P.words.every(w=>s.words[w.id])&&!g.LQPrep?.gated(s))finish(s,'E01');
  if(s.events.E01&&soundReady(s))finish(s,'E02');
- if(s.events.E01&&totalCore(s)===21&&winCount(s)>=3)finish(s,'E03');
+ if(s.events.E01&&totalCore(s)===21&&(winCount(s)>=3||g.LQPrep?.ready(s)))finish(s,'E03');
  if(s.events.E01&&count(s,P.grammar)===P.grammar.length&&s.owned.gloves&&s.owned.bag)finish(s,'E04');
  if(s.events.E01&&count(s,P.scout)===P.scout.length)finish(s,'E05');
  if(s.events.E05&&P.gap.every(q=>s.facts[q.fact]))finish(s,'E06');
@@ -224,8 +238,54 @@ function win(s,id){const e=ENEMIES[id];s.wins[id]=(s.wins[id]||0)+1;s.coins+=10;
 function collect(s,id,item,now=Date.now()){if(!ITEMS[item]||!['wood','stone','grass','crystal','water'].includes(item))return false;if(s.gather[id]&&now-s.gather[id]<60000)return false;if((s.bag[item]||0)>=99)return false;s.gather[id]=now;add(s,item,s.job==='ranger'?5:4);s.adventureXp+=2;return true}
 function block(s,x,z,op,mat='wood'){if(!Number.isInteger(x)||!Number.isInteger(z)||x<6||x>21||z<6||z>21)return false;const key=x+','+z,arr=s.build[key]||[];if(op==='place'){if(!['wood','stone','crystal'].includes(mat)||!(s.bag[mat]>0)||arr.length>=6||Object.values(s.build).flat().length>=512)return false;add(s,mat,-1);arr.push(mat);s.build[key]=arr;return true}if(op==='remove'){if(!arr.length)return false;const m=arr[arr.length-1];if((s.bag[m]||0)>=99)return false;arr.pop();add(s,m,1);if(!arr.length)delete s.build[key];return true}if(op==='dig'){if(arr.length||(s.mined[key]||0)>=3||(s.bag.stone||0)>=99)return false;s.mined[key]=(s.mined[key]||0)+1;add(s,'stone',1);return true}if(op==='fill'){if(arr.length||!(s.mined[key]>0)||!(s.bag.stone>0))return false;s.mined[key]--;add(s,'stone',-1);if(!s.mined[key])delete s.mined[key];return true}return false;}
 function setTeam(s,p){if(!s.pets[p])return false;s.pet=p;s.team=[p,...s.team.filter(x=>x!==p)].slice(0,2);return true}
-function sanitize(s){if(!s||s.version!==1||s.pack!==P.id||s.packVersion!==P.version||!JOBS[s.job]||!PETS[s.pet]||!s.pets?.[s.pet]||!['hub','field','base'].includes(s.place))return false;for(let k of ['xp','adventureXp','coins','hp','sp','bossPhase'])if(!Number.isFinite(s[k])||s[k]<0)return false;if(s.hp>maxHP(s)||s.sp>maxSP(s)||s.bossPhase>3)return false;for(const v of Object.values(s.bag||{}))if(!Number.isInteger(v)||v<0||v>99)return false;for(const k of ['bag','words','sound','answers','events','facts','wins','ledger','progress','build','mined','gather','positions','owned','facilities','gear','pets'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))return false;return Array.isArray(s.team)&&s.team.length<=2;}
+function sanitize(s){if(!s||s.version!==1||s.pack!==P.id||s.packVersion!==P.version||!JOBS[s.job]||!PETS[s.pet]||!s.pets?.[s.pet]||!['hub','field','base'].includes(s.place))return false;for(let k of ['xp','adventureXp','coins','hp','sp','bossPhase'])if(!Number.isFinite(s[k])||s[k]<0)return false;if(s.hp>maxHP(s)||s.sp>maxSP(s)||s.bossPhase>3)return false;for(const v of Object.values(s.bag||{}))if(!Number.isInteger(v)||v<0||v>99)return false;for(const k of ['bag','words','sound','answers','events','facts','wins','ledger','progress','build','mined','gather','positions','owned','facilities','gear','pets'])if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))return false;return Array.isArray(s.team)&&s.team.length<=2&&(!g.LQPrep||g.LQPrep.valid(s));}
 g.LQ={P,LEVELS,JOBS,PETS,ENEMIES,ITEMS,RECIPES,SKILLS,EVT,byId,norm,answerCorrect,fresh,lvl,maxHP,maxSP,petLevel,known,count,wordMastery,totalCore,winCount,soundCount,soundReady,add,award,finish,recordAnswer,learnWord,soundPractice,updateEvents,bossGaps,bossReady,nextEvent,canCraft,craft,buy,sell,heal,useItem,gainPet,evolve,mult,damage,enemyAttack,costSP,bank,win,collect,block,setTeam,sanitize};
+})(globalThis);
+</script><script>/* Chapter preparation: independently tracked learning evidence, no new service or model. */
+(function(g){
+'use strict';
+const L=g.LQ,P=L.P;
+const blank=required=>({required:!!required,place:'',dialogues:{schema:0,transfer:0},evidence:{},cards:{},attempts:{},wrong:{},best:{},done:{},complete:false});
+const lessons={
+ schema:{name:'交流広場',en:'SOCIAL PLAZA',target:'prep-plaza',description:'身近な公園や川から、話題を考える。'},
+ lab:{name:'川辺の調査',en:'RIVER OBSERVATORY',target:'prep-lab',description:'目、耳、短い英文で手がかりを集める。'},
+ target:{name:'エコー・シューティング',en:'ECHO ARCADE',target:'prep-target',description:'動く標的をねらって、英語と意味を結びつける。'},
+ typing:{name:'ワードランナー',en:'WORD RUNNER',target:'prep-type',description:'日本語の意味から、英単語を思い出す。'},
+ platform:{name:'フレーズ・ジャンプ',en:'PHRASE JUMP',target:'prep-platform',description:'言葉の足場を渡って、文脈と構文を使う。'},
+ transfer:{name:'出発前の対話',en:'MISSION BRIEFING',target:'prep-plaza',description:'調査したことを英語で伝え、解決策を考える。'}
+};
+const order=Object.keys(lessons);
+const data=P.prep;
+function ensure(s){if(!s.prep)s.prep=blank(false);return s.prep}
+function bank(type){if(type==='target')return P.vocab.filter(x=>x.form==='meaning');if(type==='listen')return P.vocab.filter(x=>x.form==='listening');if(type==='typing')return P.vocab.filter(x=>x.form==='recall');if(type==='platform')return [...P.vocab.filter(x=>x.form==='context'),...P.grammar.filter(q=>['g1','g3','g6'].includes(q.id))];return []}
+function verified(s,type){return bank(type).filter(q=>ensure(s).cards[type+':'+q.id]===true).length}
+function completed(s,type){const p=ensure(s);if(type==='schema')return !!p.place&&p.dialogues.schema>=1;if(type==='lab')return data.clues.every(c=>p.evidence[c.id]===true);if(type==='transfer')return p.dialogues.transfer>=1&&data.transfer.every(c=>p.evidence[c.id]===true);return bank(type).length>0&&verified(s,type)===bank(type).length}
+function canEnter(s,type){const p=ensure(s);if(!p.required||completed(s,type))return true;if(type==='schema')return true;if(type==='lab')return completed(s,'schema');if(['typing','target','listen','platform'].includes(type))return completed(s,'schema')&&completed(s,'lab');if(type==='transfer')return ['schema','lab','target','typing','platform'].every(k=>completed(s,k));return false}
+function next(s){return order.find(k=>!completed(s,k))||null}
+function ready(s){return order.every(k=>completed(s,k))}
+function gated(s){return s.prep?.required===true&&!ready(s)}
+function refresh(s){
+ const p=ensure(s);let changed=false;
+ for(const k of order){if(completed(s,k)&&!p.done[k]){p.done[k]=true;L.award(s,'prep:'+k,{coins:5,xp:5});changed=true}}
+ if(ready(s)&&!p.complete){p.complete=true;L.award(s,'prep:clear',{coins:20,xp:15});changed=true}
+ L.updateEvents(s);return changed;
+}
+function topic(s,id){if(!data.places.some(p=>p.id===id))return false;ensure(s).place=id;refresh(s);return true}
+function dialogue(s,phase,input){if(!['schema','transfer'].includes(phase)||!canEnter(s,phase)||typeof input!=='string'||!/[a-z]{2}/i.test(input))return false;const p=ensure(s);p.dialogues[phase]=Math.min(99,p.dialogues[phase]+1);refresh(s);return true}
+function check(s,id,value){const q=[...data.clues,...data.transfer].find(c=>c.id===id);if(!q||!canEnter(s,data.clues.includes(q)?'lab':'transfer'))return false;const p=ensure(s);p.attempts[id]=(p.attempts[id]||0)+1;
+ if(value!==q.answer){p.wrong[id]=(p.wrong[id]||0)+1;return false}
+ p.evidence[id]=true;for(const word of q.words||[])L.learnWord(s,word);refresh(s);return true}
+function answer(s,type,id,value,{assisted=false,elapsed=99999}={}){
+ const q=bank(type).find(c=>c.id===id);if(!q||!canEnter(s,type))return {valid:false,correct:false};
+ const p=ensure(s),k=type+':'+id,n=Number(elapsed);p.attempts[k]=(p.attempts[k]||0)+1;
+ const ok=L.answerCorrect(q,value);L.recordAnswer(s,id,ok,assisted);if(q.word)L.learnWord(s,q.word);
+ if(ok&&!assisted){p.cards[k]=true;if(Number.isFinite(n)&&n>=0)p.best[k]=Math.min(p.best[k]??99999,Math.round(n))}
+ if(!ok)p.wrong[k]=(p.wrong[k]||0)+1;
+ refresh(s);return {valid:true,correct:ok,verified:ok&&!assisted};
+}
+function remaining(s,type){return bank(type).filter(q=>!ensure(s).cards[type+':'+q.id])}
+const valid=s=>{if(!s.prep)return true;const p=s.prep;return typeof p.required==='boolean'&&typeof p.complete==='boolean'&&typeof p.place==='string'&&['dialogues','evidence','cards','attempts','wrong','best','done'].every(k=>p[k]&&typeof p[k]==='object'&&!Array.isArray(p[k]))}
+g.LQPrep={blank,ensure,lessons,order,canEnter,bank,verified,completed,next,ready,gated,refresh,topic,dialogue,check,answer,remaining,valid,data};
 })(globalThis);
 </script><script>/* Data-driven quest dialogue. English input is processed locally. NPC facts and rewards stay in game rules. */
 (function(g){
@@ -335,6 +395,8 @@ const steps=[
 ];
 const objective=(place,target,where,action,detail,progress,cta='目的地へ案内する',type='target')=>({place,target,where,action,detail,progress,cta,type});
 function next(s){
+ const prep=g.LQPrep;if(prep?.gated(s)){const k=prep.next(s),a=prep.lessons[k],i=prep.order.indexOf(k)+1;
+ return {...objective('hub',a.target,'学習都市・'+a.name,a.name+'に挑戦する',a.description,'準備 '+(i-1)+' / '+prep.order.length,'準備エリアへ','prep'),event:'PREP',index:i,step:a.name,prep:k}}
  const event=L.nextEvent(s)[0],heard=!!s.dialogue?.clues?.river;
  let q;
  switch(event){
@@ -388,6 +450,11 @@ g.LQGuide={next,steps};
 const T=g.THREE, L=g.LQ;
 const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), rand=(x,z)=>{let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)};
 const HUB=[
+{id:'prep-plaza',name:'交流広場',en:'SOCIAL PLAZA',x:26,z:18,color:'#f0b76b',kind:'prep',desc:'話題を日常と結びつける'},
+{id:'prep-lab',name:'川辺の調査所',en:'RIVER OBSERVATORY',x:38,z:18,color:'#6ed8c6',kind:'prep',desc:'川辺の手がかりを探す'},
+{id:'prep-target',name:'エコー・アリーナ',en:'ECHO ARCADE',x:43,z:26,color:'#9ae3ff',kind:'prep',desc:'動くことばの標的'},
+{id:'prep-type',name:'ワードランナー',en:'WORD RUNNER',x:21,z:42,color:'#e7bcf7',kind:'prep',desc:'単語の想起・タイピング'},
+{id:'prep-platform',name:'フレーズ・ジャンプ',en:'PHRASE JUMP',x:43,z:42,color:'#a9e7a4',kind:'prep',desc:'英語の足場を渡ろう'},
 {id:'gate',name:'冒険ゲート',en:'ADVENTURE GATE',x:32,z:9,color:'#e1b65e',kind:'gate',desc:'第1章へ出発・続きから'},
 {id:'sound',name:'音の修練所',en:'SOUND FORGE',x:11,z:14,color:'#63d2de',kind:'facility',desc:'3つの語句を各5回練習'},
 {id:'craft',name:'術式工房',en:'SPELL WORKSHOP',x:10,z:32,color:'#edb57b',kind:'facility',desc:'構文・装備・制作'},
@@ -431,7 +498,7 @@ const SPAWNS=[
  ['lightning',34,18],['lightning',26,28],['lightning',83,68],['lightning',79,82]
 ];
 const FT={grass:[0xa8c77a,0x8eb86c,0x9ebd73,0x95ab65],path:[0xd2c2a0,0xc7b899,0xbeb497],stone:[0x9ba6a0,0x8e9d99,0x879591],forest:[0x769e61,0x83ad6a,0x8eb773],river:[0x438b9f,0x4d9cb0,0x478fa8],sand:[0xcaba94,0xc7ad86]};
-function terrain(place,x,z,state){x=Math.floor(x);z=Math.floor(z);if(place==='hub'){let paved=(Math.abs(x-32)<4||Math.abs(z-32)<4||Math.hypot(x-32,z-32)<11||HUB.filter(p=>p.kind==='facility'||p.kind==='gate').some(p=>Math.hypot(x-p.x,z-p.z)<6));return {h:0,type:paved?'path':'grass'}}
+function terrain(place,x,z,state){x=Math.floor(x);z=Math.floor(z);if(place==='hub'){let paved=(Math.abs(x-32)<4||Math.abs(z-32)<4||Math.hypot(x-32,z-32)<11||HUB.filter(p=>p.kind==='facility'||p.kind==='gate'||p.kind==='prep').some(p=>Math.hypot(x-p.x,z-p.z)<6));return {h:0,type:paved?'path':'grass'}}
  if(place==='base'){const key=x+','+z;return {h:-(state?.mined[key]||0),type:x>=6&&x<=21&&z>=6&&z<=21?'path':'grass'}}
  if(x>=63&&x<=69){if(z>=77&&z<=81){return {h:0,type:'sand',closed:!state?.events.E07}}return {h:-.45,type:'river',blocked:true}}
  const road=(z>=45&&z<=51&&x>=31&&x<=62)||(x>=54&&x<=60&&z>=48&&z<=82)||(z>=77&&z<=81&&x>=60)||(x>=74&&x<=79&&z>=24&&z<=87)||(x>=40&&x<=53&&z>=34&&z<=55);
@@ -476,7 +543,7 @@ function createWorld(canvas,callbacks={}){
  function ground(){const size=place==='hub'?64:place==='base'?28:96;const inst=new T.InstancedMesh(geom.box,new T.MeshStandardMaterial({color:0xffffff,roughness:1}),size*size);let idx=0;const m=new T.Matrix4(),c=new T.Color();for(let a=0;a<size;a++)for(let b=0;b<size;b++){let t=terrain(place,a,b,state),h=t.h;let typ=t.type;let palette=FT[typ]||FT.grass;let color=palette[Math.floor(rand(a,b)*palette.length)];if(typ==='river'&&!state.events.E09)color=rand(a,b)>.4?0x557e75:0x6d9487;if(typ==='river'&&state.events.E09)color=palette[1];const depth=Math.max(.15, h+3.2);m.compose(new T.Vector3(a+.5,h-depth/2,b+.5),new T.Quaternion(),new T.Vector3(1.003,depth,1.003));inst.setMatrixAt(idx,m);inst.setColorAt(idx,c.set(color));idx++}inst.instanceMatrix.needsUpdate=true;root.add(inst)}
  function decor(){
  if(place==='hub'){for(let a=0;a<64;a+=3)for(let b=0;b<64;b+=3){if((a<4||a>59||b<4||b>59)&&rand(a,b)>.35)tree(a+.5,b+.5,.9+rand(a,b)*.4);else if(terrain(place,a,b,state).type==='grass'&&rand(a,b)>.66)flower(a+.5,b+.5)}
- for(const p of HUB){if(['gate','facility'].includes(p.kind)){p.kind==='gate'?arch(p):house(p)}else if(p.kind==='npc'){const o=humanoid(0x58a68f,1);o.position.set(p.x,0,p.z);mark(p,p.x,2.6,p.z)}else{fountain(p.x,p.z);mark(p,p.x,3,p.z)}}
+ for(const p of HUB){if(['gate','facility'].includes(p.kind)){p.kind==='gate'?arch(p):house(p)}else if(p.kind==='prep'){const col=new T.Color(p.color);box(0x364d62,p.x,.2,p.z,3.5,.4,3.5);mesh('cyl',col,p.x,.85,p.z,.22,1.35,.22,root,.2);mesh('ico',col,p.x,1.95,p.z,.58,.85,.58,root,.25);mark(p,p.x,3,p.z)}else if(p.kind==='npc'){const o=humanoid(0x58a68f,1);o.position.set(p.x,0,p.z);mark(p,p.x,2.6,p.z)}else{fountain(p.x,p.z);mark(p,p.x,3,p.z)}}
  // Raised central plaza, memorial obelisk and chapter lights.
  mesh('cyl',0x9eada1,32,.10,32,6.5,.20,6.5);mesh('cyl',0xd6cdb3,32,.19,32,4.0,.16,4.0);mesh('ico',state.finished?0x75efd5:0xe6c281,32,2.2,32,.60,1.25,.60,root,.33);for(let i=0;i<12;i++){let a=i*Math.PI/6;mesh('cyl',0x7f8775,32+Math.sin(a)*6.8,.48,32+Math.cos(a)*6.8,.18,.9,.18);mesh('sphere',0xf1d799,32+Math.sin(a)*6.8,1.04,32+Math.cos(a)*6.8,.19,.19,.19,root,.35)}
  }else if(place==='field'){for(let a=5;a<35;a+=4)for(let b=34;b<90;b+=4){if(rand(a,b)>.33&&!FIELD.some(p=>Math.hypot(a-p.x,b-p.z)<3)&&!SPAWNS.some(p=>Math.hypot(a-p[1],b-p[2])<2))tree(a+rand(a,b),b+rand(b,a),.8+rand(a,b)*.55)}
@@ -702,6 +769,148 @@ function create(opts={}){
 }
 g.LQVoice={create};
 })(globalThis);
+</script><script>/* Lightweight lesson rooms and mini-games. No WebGL needed within the rooms. */
+(function(g){
+'use strict';
+const A=g.LQPrep,L=g.LQ,P=L.P;
+function create(h){
+ const {el,btn,row,para,open,say,sfx,state,update,close,chat,travel}=h;
+ const S=()=>state(),p=()=>A.ensure(S());
+ const introHeader=(tag,title,description)=>{const box=el('div','prep-hero');box.append(el('div','eyeline',tag),el('h2','',title),para(description));return box};
+ const status=(type)=>A.completed(S(),type)?'✓ 修了':type==='lab'?A.data.clues.filter(c=>p().evidence[c.id]).length+'/'+A.data.clues.length:type==='schema'?p().dialogues.schema+' 回の会話':type==='transfer'?p().dialogues.transfer+' 回の会話':A.verified(S(),type)+'/'+A.bank(type).length;
+ function headerCard(type,box,onclick){const l=A.lessons[type],c=el('div','prep-facility');c.dataset.kind=type;c.append(el('div','prep-icon',({schema:'✦',lab:'🔎',target:'◎',typing:'⌨',platform:'↑',transfer:'⚑'})[type]),el('div','eyeline',l.en),el('h3','',l.name),para(l.description),el('div','prep-progress',status(type)),btn(A.completed(S(),type)?'もう一度練習':A.canEnter(S(),type)?'入る →':'🔒 準備が必要',onclick,'primary'));box.append(c)}
+ function home(){const box=el('div','prep-home');box.append(introHeader('LESSON 01 · LEARNING CITY','川の謎を解く準備をしよう','身近な場所にある問題を見つけ、英語を使う力を育ててから冒険へ。'));
+ const campus=el('div','prep-campus');for(const k of A.order)headerCard(k,campus,()=>room(k));box.append(campus);
+ const done=A.ready(S());box.append(el('div',done?'feedback':'prep-goal',done?'全6エリア修了！ 英語を使って冒険へ出発できます。':'探索 '+A.order.filter(k=>A.completed(S(),k)).length+' / 6：すべてのエリアで準備を進めよう。速さは必須条件ではありません。'),row(btn(done?'次の任務へ進む':'次のエリアへ',()=>done?travel():room(A.next(S())),'primary'),btn('3Dの街へ戻る',()=>close(true))));
+ open('学習都市','CHAPTER 01 · PREPARATION',box,{wide:true,kind:'prep'});
+ }
+ function locked(type){const box=el('div','prep-room');box.append(introHeader('PREPARATION','先に準備しよう','このエリアは前の学習が終わると開きます。'),row(btn('次の準備へ',()=>room(A.next(S())),'primary'),btn('学習都市へ戻る',home)));open('準備中','LOCKED',box,{kind:'prep'});}
+ function room(type){if(!A.canEnter(S(),type))return locked(type);if(type==='schema')return social('schema');if(type==='lab')return lab();if(type==='transfer')return social('transfer');return arcade(type)}
+ function social(phase){
+  if(!A.canEnter(S(),phase))return locked(phase);const box=el('div','prep-room');const early=phase==='schema';box.append(introHeader(early?'SOCIAL PLAZA':'MISSION BRIEFING',early?'身近な場所とつなげよう':'情報を使って作戦を準備',early?'川の問題は、自分の生活のどんな場所とつながる？':'別の場面でも、学んだ英語で考えてみよう。'));
+  if(early){
+   const scenes=el('div','prep-scenes');
+   for(const q of A.data.places){const card=el('button','prep-scene '+(p().place===q.id?'selected':''));card.type='button';card.append(el('span','scene-art',q.icon),el('b','',q.en),el('small','',q.name));card.onclick=()=>{A.topic(S(),q.id);update();social(phase)};scenes.append(card)}
+   box.append(para('ごみを見たことがある場所、または想像しやすい場所を選びます。','hint'),scenes);
+   const chosen=A.data.places.find(x=>x.id===p().place);
+   if(chosen)box.append(el('div','prep-evidence',chosen.icon+' '+chosen.sentence),row(btn('▶ 英文を聞く',()=>say(chosen.sentence)),btn('Maya と英語で話す',()=>chat('maya','schema',chosen.sentence),'primary')));
+   else box.append(para('場所を選ぶと、話し始めるための英文が表示されます。','hint'));
+  }else{
+   const details=el('div','prep-transfer');for(const q of A.data.transfer)details.append(questionCard(q,()=>social(phase)));
+   box.append(details,el('div','prep-evidence','We can pick up trash. / Because the water is dirty.'),row(btn('▶ 使える表現を聞く',()=>say('We can pick up trash. Because the water is dirty.')),btn('Maya と作戦を話す',()=>chat('maya','transfer','What can we do? / Why should we help?'),'primary')));
+  }
+  box.append(el('div','prep-goal','会話 '+p().dialogues[phase]+'回（内容への参加記録。発音の採点ではありません）'+(A.completed(S(),phase)?' · ✓ 修了':'')),row(btn('学習都市へ',home),btn('次のエリアへ',()=>room(A.next(S())||'transfer'),'primary')));
+  if(A.ready(S()))box.append(row(btn('冒険へ進む',travel,'primary')));
+  open(A.lessons[phase].name,A.lessons[phase].en,box,{wide:true,kind:'prep'})
+ }
+ function questionCard(q,redraw){
+  const b=el('div','prep-question');const jp=el('div','hint',q.promptJa||'');jp.hidden=true;b.append(el('div','prep-sentence',q.english),row(btn('▶ 手がかりを聞く',()=>say(q.english),'tiny')),el('b','',q.prompt),row(btn('▶ 質問を聞く',()=>say(q.prompt),'tiny'),btn('日本語ヒント',()=>{jp.hidden=!jp.hidden},'tiny')),jp);
+  if(p().evidence[q.id]){b.append(el('div','feedback','✓ '+q.answer));return b}
+  const feedback=el('div','prep-feedback','');let locked=false;
+  // Shuffle positions once, not correctness; do not reorder during response.
+  const choices=[...q.options];for(let i=choices.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]]}
+  for(const v of choices)b.append(btn(v,()=>{if(locked)return;const ok=A.check(S(),q.id,v);update();if(ok){locked=true;sfx('good');redraw()}else{textContent(feedback,'手がかりをもう一度見たり聞いたりしよう。');sfx('bad')}}));
+  b.append(feedback);return b
+ }
+ const textContent=(e,t)=>{e.textContent=t};
+ function lab(){
+  if(!A.canEnter(S(),'lab'))return locked('lab');const box=el('div','prep-room');box.append(introHeader('RIVER OBSERVATORY','川辺の4つの手がかり','写真のように場面を観察し、マークを押すと、短い英文が現れます。'));
+  const scene=el('div','prep-landscape');scene.setAttribute('aria-label','川、魚、ごみ、橋、清掃ポスターのある川辺');
+  // Original vector landscape, responsive and lightweight.
+  scene.innerHTML='<svg viewBox="0 0 960 360" role="img" aria-label="川沿いの景観"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="#9cdff1"/><stop offset="1" stop-color="#f4f3b9"/></linearGradient><linearGradient id="wa" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7b9d86"/><stop offset="1" stop-color="#526d69"/></linearGradient></defs><path fill="url(#sk)" d="M0 0h960v360H0z"/><path fill="#6eae8d" d="M0 132 150 35 290 105 430 44 580 139 740 41 960 132V360H0Z"/><path fill="#417c64" d="M0 165 115 80 260 170 350 106 500 155 610 70 810 163 960 101V360H0Z"/><path fill="#b2d58e" d="M0 160H960V360H0z"/><path fill="url(#wa)" d="M290 165 650 165 920 360H22Z"/><path fill="none" stroke="#c9e4c0" stroke-width="4" opacity=".5" d="M284 209h308m-352 35h430m-491 43h600m-584 37h556"/><path fill="#e6cd8d" d="M748 165 815 165 960 298 960 360H908Z"/><g fill="#caa073"><path d="M50 154H695v22H50z"/><path d="M94 154v67h-13v-67m558 0v67h-13v-67"/><path d="M90 140h570v8H90z" stroke="#6b5746" stroke-width="5"/></g><g fill="#9a7855" opacity=".8"><path d="m468 247 18 -6 32 17 -24 12z"/><path d="m352 304 24 -10 32 9 -21 12z"/><path d="m680 279 14 -8 20 8 -19 12z"/></g><g fill="#ddf2da"><ellipse cx="434" cy="225" rx="18" ry="9"/><path d="m420 225-18-12v24z"/><ellipse cx="575" cy="304" rx="19" ry="8"/><path d="m560 304-17-12v24z"/></g><g fill="#f6d48b"><path d="M693 194h13v59h-13z"/><rect x="656" y="169" width="95" height="45" rx="5"/></g><g fill="#516d56"><path d="m90 284 29-68 29 68z"/><path d="m890 221 32-76 32 76z"/></g><g fill="#e9e5ce" stroke="#516e5f" stroke-width="2"><path d="m490 263 17-4 10 21-17 4z"/><path d="m260 291 16-2 12 29-22 2z"/></g></svg>';
+  const loc=[['water','37%','57%'],['waste','54%','78%'],['sign','32%','35%'],['poster','76%','44%']];
+  const detail=el('div','prep-lab-detail');detail.append(para('川の水・ごみ・橋・掲示をクリックして観察してください。','hint'));
+  A.data.clues.forEach((q,i)=>{const marker=btn((p().evidence[q.id]?'✓ ':q.icon+' ')+q.label,()=>{detail.replaceChildren(questionCard(q,()=>lab()));detail.scrollIntoView?.({block:'nearest',behavior:'smooth'});},'prep-hotspot');marker.style.left=loc[i][1];marker.style.top=loc[i][2];scene.append(marker)});
+  box.append(scene,detail,el('div','prep-clue-list',A.data.clues.map(q=>(p().evidence[q.id]?'✓ ':'○ ')+q.label).join('　')),row(btn('学習都市へ戻る',home),btn('次のエリアへ',()=>room(A.next(S())||'target'),'primary')));
+  open('川辺の調査所','MYST-STYLE · FIELD NOTES',box,{wide:true,kind:'prep'})
+ }
+ function arcade(type,replay=false){
+  if(!A.canEnter(S(),type))return locked(type);const listening=type==='listen',baseType=listening?'target':type,desc=A.lessons[baseType],box=el('div','prep-arcade');
+  const cards=replay?[...A.bank(type)]:A.remaining(S(),type);
+  if(!cards.length){
+   box.append(introHeader(desc.en,desc.name+' · CLEAR','必要な英語を確認できました。学習記録は保存されています。'));
+   const count=A.verified(S(),type),total=A.bank(type).length;box.append(el('div','prep-clear','★ '+count+' / '+total),row(btn('再挑戦',()=>arcade(type,true)),btn('学習都市へ戻る',home,'primary')));
+   if(type==='target')box.append(row(btn('追加：音だけで標的を選ぶ',()=>arcade('listen'),'primary')));
+   if(!listening)box.append(row(btn('次のエリアへ',()=>room(A.next(S())||'transfer'),'primary')));
+   open(desc.name,'TRAINING CLEARED',box,{wide:true,kind:'prep'});return
+  }
+  const queue=[...cards],total=queue.length;
+  let q=queue.shift(),closed=false,locked=false,assisted=false,needAudio=false,start=performance.now(),combo=0,score=0,frame=0,delay=0,raf=0,disposeRound=()=>{};
+  const head=introHeader(desc.en,listening?'エコー・アリーナ：リスニング':desc.name,type==='typing'?'日本語から英単語を入力。覚え直した語はもう一度出ます。':type==='platform'?'英文を完成させる足場を選び、ジャンプで渡ろう。操作に不慣れならボタンでも選べます。':listening?'英単語の音声を聞き、日本語の標的を選ぼう。':'英文の意味に合う動く標的をねらおう。番号キー・タップでも選べます。');
+  const top=el('div','prep-game-hud'),progress=el('b',''),chain=el('span',''),speed=el('div','prep-clock'),fill=el('i','');speed.append(fill);top.append(progress,chain,speed);
+  const prompt=el('div','prep-game-question'),lane=el('div','prep-game-lane'),feedback=el('div','prep-feedback','');
+  box.append(head,top,prompt,lane,feedback,row(btn('学習都市へ（進捗保存）',home),btn('終了',()=>close(true),'tiny')));
+  function clearRound(){disposeRound();disposeRound=()=>{};lane.replaceChildren();prompt.replaceChildren();clearTimeout(delay)}
+  function hud(){textContent(progress,'確認 '+A.verified(S(),type)+' / '+A.bank(type).length);textContent(chain,'COMBO '+combo+' • BONUS '+score)}
+  function submit(value){
+   if(locked||closed)return;
+   if(listening&&!needAudio){textContent(feedback,'まず▶で音を聞いてください。');return}
+   const elapsed=performance.now()-start,r=A.answer(S(),type,q.id,value,{assisted,elapsed});if(!r.valid)return;locked=true;update();
+   if(r.verified){combo++;score+=Math.max(0,Math.round(50-elapsed/300));sfx('good');textContent(feedback,'✓ 正解！ '+q.answer)}
+   else{combo=0;sfx(r.correct?'move':'bad');textContent(feedback,(r.correct?'ヒントで確認できました。次は自力で。':'正解は '+q.answer+'。もう一度出題します。'));queue.push(q)}
+   hud();delay=setTimeout(()=>{if(closed)return;clearRound();q=queue.shift();if(!q){arcade(type);return}render()},r.verified?650:1600)
+  }
+  function hint(){if(locked)return;assisted=true;textContent(feedback,'ヒント：'+(q.hint||q.answer)+' ／ 次に自力で答えよう。')}
+  function render(){
+   locked=false;assisted=false;needAudio=false;start=performance.now();textContent(feedback,'');hud();
+   if(listening){prompt.append(el('b','','Listen and aim!'),row(btn('▶ 英単語を聞く',()=>{needAudio=true;const w=P.words.find(w=>w.id===q.word);say(q.audio,w?.id==='pickup'?'pickup':w?.id)},'primary'),btn('文字ヒント',()=>{needAudio=true;hint()},'tiny')))}
+   else{prompt.append(el('div','prep-prompt',type==='typing'?P.words.find(w=>w.id===q.word)?.ja:q.prompt),row(btn('ヒント',hint,'tiny')));if(type==='target'){const w=P.words.find(w=>w.id===q.word);if(w)prompt.append(row(btn('▶ 単語を聞く',()=>say(w.en,w.id),'tiny')))}}
+   if(type==='typing')typingRound();else if(type==='platform')platformRound();else targetRound();
+  }
+  function typingRound(){
+   // Moving runner represents the time bonus only. No answer timeout.
+   const track=el('div','prep-runner-track'),runner=el('div','prep-runner','◆ RUN'),flag=el('div','prep-runner-flag','🏁');track.append(runner,flag);
+   const inp=el('input','prep-type-input');inp.placeholder='Type the English word…';inp.maxLength=100;inp.autocomplete='off';inp.autocapitalize='none';inp.spellcheck=false;inp.setAttribute('aria-label','英単語入力');
+   const send=btn('GO →',()=>submit(inp.value),'primary');inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit(inp.value)}});
+   lane.append(track,row(inp,send),para('Enterで送信。時間が過ぎても挑戦できます。','hint'));inp.focus();frame=setInterval(()=>{runner.style.left=Math.min(86,8+(performance.now()-start)/160)+'%'},100);
+   disposeRound=()=>clearInterval(frame)
+  }
+  function targetRound(){
+   const arena=el('div','prep-target-arena');arena.setAttribute('aria-label','移動する単語標的');const options=[...q.options];for(let i=options.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}
+   const flash=el('i','prep-beam');arena.append(flash);
+   options.forEach((v,i)=>{const target=btn((i+1)+'  '+v,()=>{if(locked)return;flash.classList.remove('fire');void flash.offsetWidth;flash.classList.add('fire');target.classList.add('hit');submit(v)},'prep-floating-target');target.style.setProperty('--lane',i);target.style.setProperty('--duration',(3.6+i*.55)+'s');target.style.setProperty('--delay',(-i*.57)+'s');arena.append(target)});
+   const keys=e=>{if(e.repeat||e.target?.tagName==='INPUT')return;const n=Number(e.key);if(n>=1&&n<=options.length){e.preventDefault();submit(options[n-1])}};document.addEventListener('keydown',keys);lane.append(arena,para('標的をクリック／タップするか、1〜4キーで狙う。','hint'));
+   disposeRound=()=>document.removeEventListener('keydown',keys)
+  }
+  function platformRound(){
+   const opts=[...q.options];if(q.mode==='text'&&!opts.length)opts.push(q.answer,'can','because');for(let i=opts.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+   const canvas=el('canvas','prep-platform-canvas');canvas.width=800;canvas.height=350;canvas.setAttribute('aria-label','英語の足場アスレチック');const ctx=canvas.getContext('2d');
+   lane.append(canvas);
+   const keys=new Set(),plats=opts.map((v,i)=>({v,x:112+i*174,y:[268,228,188,224][i%4],w:144}));let x=30,y=278,vy=0,on=-1,prev=performance.now();
+   const reset=()=>{x=30;y=278;vy=0;on=-1};
+   const choose=()=>{if(on>=0)submit(plats[on].v);else textContent(feedback,'足場に着地してから選択（F）してください。')};
+   const kd=e=>{if(e.target?.tagName==='INPUT')return;if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space','KeyW','ArrowUp','KeyF','Enter'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat&&['Space','KeyW','ArrowUp'].includes(e.code)&&on!==-2){vy=-430;on=-2;}if(!e.repeat&&['KeyF','Enter'].includes(e.code))choose()}};
+   const ku=e=>keys.delete(e.code);document.addEventListener('keydown',kd);document.addEventListener('keyup',ku);
+   function touch(label,code,action){const t=btn(label,()=>{if(action)action()},'prep-touch');if(!action){t.addEventListener('pointerdown',e=>{e.preventDefault();t.setPointerCapture?.(e.pointerId);keys.add(code)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>t.addEventListener(ev,()=>keys.delete(code)))}return t}
+   const jump=()=>{if(on!==-2){vy=-430;on=-2}};
+   lane.append(row(touch('←','ArrowLeft'),touch('→','ArrowRight'),touch('ジャンプ','Space',jump),touch('この足場を選ぶ','KeyF',choose),btn('スタートに戻る',reset,'tiny')));
+   const direct=el('div','prep-platform-direct');direct.append(para('操作の代替：英文だけで答えたい場合','hint'));opts.forEach((v,i)=>direct.append(btn((i+1)+' '+v,()=>submit(v),'tiny')));lane.append(direct);
+   function draw(now){
+    if(closed||locked||!ctx)return;
+    const dt=Math.min(.035,(now-prev)/1000);prev=now;
+    x=Math.max(10,Math.min(780,x+((keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0))*260*dt));
+    const oldY=y;vy+=1000*dt;y+=vy*dt;on=-2;
+    if(vy>=0&&x<104&&oldY<=278&&y>=278){y=278;vy=0;on=-1}
+    for(let i=0;i<plats.length;i++){const f=plats[i];const h=f.y-24;if(vy>=0&&x>=f.x&&x<=f.x+f.w&&oldY<=h+1&&y>=h){y=h;vy=0;on=i;break}}
+    if(y>360)reset();
+    const gradient=ctx.createLinearGradient(0,0,0,350);gradient.addColorStop(0,'#193a68');gradient.addColorStop(1,'#51a5a0');ctx.fillStyle=gradient;ctx.fillRect(0,0,800,350);
+    ctx.fillStyle='#274c68';for(let i=0;i<800;i+=90){ctx.beginPath();ctx.moveTo(i,160);ctx.lineTo(i+60,62+Math.sin(i)*20);ctx.lineTo(i+120,165);ctx.fill()}
+    ctx.fillStyle='#21586c';ctx.fillRect(0,310,800,40);ctx.fillStyle='#6cbcbe';for(let i=0;i<800;i+=48)ctx.fillRect(i+(now/70)%24,328,30,3);
+    ctx.fillStyle='#b1d17b';ctx.fillRect(0,302,104,15);for(const [i,f] of plats.entries()){ctx.fillStyle=on===i?'#fff1a1':'#7ed8ba';ctx.fillRect(f.x,f.y,f.w,12);ctx.fillStyle='#365b66';ctx.fillRect(f.x+8,f.y+12,f.w-16,16);ctx.fillStyle='#eaffed';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(f.v,f.x+f.w/2,f.y-31,f.w-6)}
+    ctx.fillStyle='#ffd36a';ctx.beginPath();ctx.arc(x,y+12,12,0,Math.PI*2);ctx.fill();ctx.fillStyle='#20394a';ctx.fillRect(x+3,y+6,3,3);ctx.fillStyle='#dbf2ff';ctx.font='bold 15px sans-serif';ctx.textAlign='left';ctx.fillText('← → : move   SPACE : jump   F : choose',14,24);
+    raf=requestAnimationFrame(draw)
+   }
+   if(ctx)raf=requestAnimationFrame(draw);disposeRound=()=>{cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);keys.clear()};
+  }
+  function tick(){if(closed)return;fill.style.width=Math.max(0,100-(performance.now()-start)/90)+'%';rafClock=requestAnimationFrame(tick)}
+  let rafClock=0;
+  function cleanup(){closed=true;clearTimeout(delay);cancelAnimationFrame(rafClock);clearRound()}
+  open(desc.name,desc.en+' · PRACTICE',box,{wide:true,kind:'prep',close:cleanup});render();tick();
+ }
+ return {home,room,arcade,social,lab};
+}
+g.LQPrepUI={create};
+})(globalThis);
 </script><script>(function(){
 'use strict';
 const L=LQ,P=L.P,$=id=>document.getElementById(id), text=(el,v)=>{if(typeof el==='string')el=$(el);el.textContent=String(v??'')};
@@ -732,33 +941,31 @@ function say(content,clip){stopVoice();startSound();let token=++audioSeq;
 }
 const wordClip=w=>w.id==='pickup'?'pickup':w.id;
 function hud(){if(!s)return;const lv=L.lvl(s);text('level','Lv.'+lv);text('xpText',s.xp+' XP');text('hpText','HP '+s.hp+'/'+L.maxHP(s));text('spText','SP '+s.sp+'/'+L.maxSP(s));$('hpFill').style.width=(100*s.hp/L.maxHP(s))+'%';$('spFill').style.width=(100*s.sp/L.maxSP(s))+'%';$('xpFill').style.width=(lv===6?100:100*(s.xp-L.LEVELS[lv-1])/(L.LEVELS[lv]-L.LEVELS[lv-1]))+'%';text('coins',s.coins);text('loc',({hub:'CROSSROADS TOWN・街',field:'RIVER VALLEY・川の谷',base:'MY HOMESTEAD・個人拠点'})[s.place]);text('mapName',({hub:'TOWN',field:'RIVER VALLEY',base:'MY LAND'})[s.place]);
- const ev=L.nextEvent(s);text('phase',P.title+' • '+ev[0]);refreshQuest();$('questFill').style.width=100*L.EVT.filter(([e])=>s.events[e]).length/11+'%';text('petName',L.PETS[s.pet].name);text('petInfo','Lv.'+L.petLevel(s,s.pet)+' ・ '+L.JOBS[s.job].name);text('petIcon',({rivel:'💎',folie:'🌿',lumen:'🔥'})[s.pet]);text('hubBtn',s.place==='hub'?'⛬ 冒険再開 / R':'⛬ ハブへ / R');
+ const ev=L.nextEvent(s);text('phase',P.title+' • '+ev[0]);refreshQuest();$('questFill').style.width=(LQPrep.gated(s)?100*LQPrep.order.filter(k=>LQPrep.completed(s,k)).length/6:100*L.EVT.filter(([e])=>s.events[e]).length/11)+'%';text('petName',L.PETS[s.pet].name);text('petInfo','Lv.'+L.petLevel(s,s.pet)+' ・ '+L.JOBS[s.job].name);text('petIcon',({rivel:'💎',folie:'🌿',lumen:'🔥'})[s.pet]);text('hubBtn',s.place==='hub'?'⛬ 冒険再開 / R':'⛬ ハブへ / R');
 }
 function update(){const before=Object.keys(s.events).length;L.updateEvents(s);dirty=true;hud();save();if(Object.keys(s.events).length>before){sfx('win');toast('任務完了！ '+L.EVT.filter(([id])=>s.events[id]).at(-1)?.[1])}}
 function setNear(p){near=p;const visible=!!p&&!modalOpen&&!build&&screen==='play';$('interactPrompt').hidden=!visible;if(p){text('targetName',p.name);text('mapHint',p.name+' • F');$('interactBtn').textContent=p.kind==='enemy'?'戦う':p.kind==='resource'?'採集':'調べる'}else text('mapHint','矢印があなたの位置');}
 function releaseRecording(){voiceToken++;if(mic){try{mic.recorder?.state==='recording'&&mic.recorder.stop()}catch{}mic.stream?.getTracks().forEach(t=>t.stop());try{mic.context?.close()}catch{}mic=null}}
-function open(title,tag,body,{wide=false,kind='',close=null}={}){if(modalOpen&&modalKind==='npc'&&onClose){onClose();onClose=null}if(screen==='play')W.setPaused(true);modalOpen=true;modalKind=kind;onClose=close;$('modal').classList.toggle('battle-modal',kind==='battle');$('panel').classList.toggle('wide',wide);$('modal').hidden=false;text('modalTitle',title);text('modalTag',tag);$('modalBody').replaceChildren(body);$('closeModal').hidden=kind==='battle';$('interactPrompt').hidden=true;}
-function close(force=false){if(modalKind==='battle'&&!force)return;releaseRecording();stopVoice();const cb=onClose;modalOpen=false;modalKind='';onClose=null;$('modal').hidden=true;$('modal').classList.remove('battle-modal');if(screen==='play'){W.setPaused(false);$('world').focus();setNear(W.getNear());refreshQuest()}cb?.();}
+function open(title,tag,body,{wide=false,kind='',close=null}={}){if(modalOpen&&onClose){const prev=onClose;onClose=null;prev()}if(screen==='play')W.setPaused(true);modalOpen=true;modalKind=kind;onClose=close;$('modal').classList.toggle('battle-modal',kind==='battle');$('panel').classList.toggle('wide',wide);$('modal').hidden=false;text('modalTitle',title);text('modalTag',tag);$('modalBody').replaceChildren(body);$('closeModal').hidden=kind==='battle';$('interactPrompt').hidden=true;}
+function close(force=false){if(modalKind==='battle'&&!force)return;releaseRecording();stopVoice();const cb=onClose;modalOpen=false;modalKind='';onClose=null;$('modal').hidden=true;$('modal').classList.remove('battle-modal');if(screen==='play'){W.setPaused(false);$('world').focus();setNear(W.getNear());refreshQuest()}else if(screen==='prep-preview'){screen='title';$('fatal').hidden=!frameError;}cb?.();}
 function container(){return el('div')}
 function activate(d){s=d;screen='play';$('title').hidden=true;$('hud').hidden=false;W.setScreen(false);W.load(s.place,s,s.positions[s.place]);W.setPaused(false);build=s.place==='base';$('buildHud').hidden=!build;W.onBuild(build);tile=null;close(true);startSound();hud();save(true);toast('冒険へようこそ。Fで施設や住人と話せます。')}
 function newSetup(){let selectedPet='rivel',selectedJob='braver',avatar=0;const render=()=>{let b=container();b.append(para('相棒と職業を選んで、新しい冒険を始めましょう。安全な場所で職業は変更できます。'));let grid=el('div','grid');Object.entries(L.PETS).forEach(([id,v])=>{let c=card(({rivel:'💎 ',folie:'🌿 ',lumen:'🔥 '})[id]+v.name,v.desc,btn(selectedPet===id?'選択中':'選ぶ',()=>{selectedPet=id;render()},selectedPet===id?'primary':''));if(selectedPet===id)c.classList.add('selected');grid.append(c)});b.append(el('h3','','相棒を選ぶ'),grid);let jobs=el('div','grid');Object.entries(L.JOBS).forEach(([id,v])=>jobs.append(card(v.name,v.desc,btn(selectedJob===id?'選択中':'選ぶ',()=>{selectedJob=id;render()},selectedJob===id?'primary':''))));b.append(el('h3','','職業を選ぶ'),jobs);let av=el('div','row');['青の旅人','紫の旅人','緑の旅人','茶の旅人'].forEach((name,i)=>av.append(btn(name,()=>{avatar=i;render()},avatar===i?'primary':'')));b.append(el('h3','','外見'),av,row(btn('冒険開始',()=>{activate(L.fresh(selectedPet,selectedJob,avatar));journeyIntro();},'primary')));open('旅の準備','START YOUR JOURNEY',b,{wide:true});};render()}
-function worldMove(place,{resume=true}={}){if(!s||battle)return;save(true);const old=s.place;s.place=place;const pos=resume?s.positions[place]:undefined;try{W.load(place,s,pos)}catch(e){console.error(e);s.place=old;W.load(old,s,s.positions[old]);close(true);toast('移動に失敗したため元の場所に戻りました');return}build=place==='base';W.onBuild(build);$('buildHud').hidden=!build;tile=null;text('tileText','タイルをクリック');close(true);hud();save(true);toast(({hub:'共通ハブに帰還しました',field:'川の谷へ出発しました',base:'個人拠点へ到着しました'})[place]);sfx('move')}
+function worldMove(place,{resume=true}={}){if(!s||battle)return;if(place==='field'&&LQPrep.gated(s)){prepUI.home();return}save(true);const old=s.place;s.place=place;const pos=resume?s.positions[place]:undefined;try{W.load(place,s,pos)}catch(e){console.error(e);s.place=old;W.load(old,s,s.positions[old]);close(true);toast('移動に失敗したため元の場所に戻りました');return}build=place==='base';W.onBuild(build);$('buildHud').hidden=!build;tile=null;text('tileText','タイルをクリック');close(true);hud();save(true);toast(({hub:'共通ハブに帰還しました',field:'川の谷へ出発しました',base:'個人拠点へ到着しました'})[place]);sfx('move')}
 function returnHub(){if(s.place==='hub'){chapterSelect();return}worldMove('hub')}
-function chapterSelect(){let b=container();b.append(para('ここからレッスンの冒険へ。第1章のみ試遊できます。他の章は今後の追加予定です。'));let grid=el('div','grid');for(let i=1;i<=12;i++){let c=card('CHAPTER '+String(i).padStart(2,'0'),i===1?P.title+' / '+(s?.finished?'クリア済':'冒険可能'):'準備中',btn(i===1?'冒険へ出発':'未実装',()=>worldMove('field'),i===1?'primary':''));if(i!==1)c.querySelector('button').disabled=true;grid.append(c)}b.append(grid);if(s?.place==='hub')b.append(row(btn('個人拠点へ',()=>worldMove('base'))));open('年間の冒険ゲート','CHAPTER SELECT',b,{wide:true})}
+function chapterSelect(){let b=container();b.append(para('ここからレッスンの冒険へ。第1章のみ試遊できます。他の章は今後の追加予定です。'));let grid=el('div','grid');for(let i=1;i<=12;i++){let c=card('CHAPTER '+String(i).padStart(2,'0'),i===1?P.title+' / '+(s?.finished?'クリア済':'冒険可能'):'準備中',btn(i===1?(LQPrep.gated(s)?'学習都市で準備':'冒険へ出発'):'未実装',()=>LQPrep.gated(s)?prepUI.home():worldMove('field'),i===1?'primary':''));if(i!==1)c.querySelector('button').disabled=true;grid.append(c)}b.append(grid);if(s?.place==='hub')b.append(row(btn('個人拠点へ',()=>worldMove('base'))));open('年間の冒険ゲート','CHAPTER SELECT',b,{wide:true})}
 function guide(){
  let q=LQGuide.next(s),b=container(),hero=el('div','journey-hero');
- hero.append(el('div','eyeline','CHAPTER 01 • '+q.index+'/11'),el('h3','',q.action),para(q.where),para(q.detail),badge(q.progress),row(btn(q.cta,goNextQuest,'primary'),btn('歩いて探す',()=>close(true))));
+ hero.append(el('div','eyeline',q.type==='prep'?'CHAPTER 01 • PREPARATION '+q.index+'/6':'CHAPTER 01 • '+q.index+'/11'),el('h3','',q.action),para(q.where),para(q.detail),badge(q.progress),row(btn(q.cta,goNextQuest,'primary'),btn('歩いて探す',()=>close(true))));
  b.append(hero,el('h3','','第1章の冒険の流れ'));
- let list=el('div','journey-steps');LQGuide.steps.forEach(([id,name],i)=>{let item=el('div','journey-step'+(s.events[id]?' done':q.event===id?' current':''));item.append(el('i','',s.events[id]?'✓':String(i+1)),el('span','',name),badge(s.events[id]?'完了':q.event===id?'今ここ':'未達成'));list.append(item)});
- b.append(list,row(btn('地図を開く',mapMenu),btn('操作方法',help),btn('学習記録',journal)));open('冒険の案内','QUEST GUIDE',b,{wide:true})
+ let prepList=el('div','journey-steps');for(const k of LQPrep.order){const done=LQPrep.completed(s,k);prepList.append(el('div','journey-step'+(done?' done':q.prep===k?' current':''),(done?'✓ ':'○ ')+LQPrep.lessons[k].name))}b.append(prepList,el('h3','','冒険本編'));let list=el('div','journey-steps');LQGuide.steps.forEach(([id,name],i)=>{let item=el('div','journey-step'+(s.events[id]?' done':q.event===id?' current':''));item.append(el('i','',s.events[id]?'✓':String(i+1)),el('span','',name),badge(s.events[id]?'完了':q.event===id?'今ここ':'未達成'));list.append(item)});
+ b.append(list,row(btn('学習都市を開く',()=>prepUI.home(),'primary'),btn('地図を開く',mapMenu),btn('操作方法',help),btn('学習記録',journal)));open('冒険の案内','QUEST GUIDE',b,{wide:true})
 }
 function journeyIntro(){
- let b=container(),hero=el('div','journey-hero');hero.append(el('div','eyeline','CHAPTER 01 · QUEST 1'),el('h3','','川の光が消えた！'),para('村人 Maya は川の異変に困っています。まず村へ向かい、英語で何が起きたか聞きましょう。'));
- b.append(hero,el('div','quest-onboarding',`① 黄色い ★ が次の目的地です。地図にも黄色い目印が出ます。
-② WASD / 矢印で歩き、ドラッグで視点を回します。近くの住人は F または「調べる」。
-③ 画面右上の黄色い案内ボタンを押して目的地に直接行くこともできます。`));
- b.append(row(btn('最初の任務：Maya に会いに行く',goNextQuest,'primary'),btn('自分で歩いて探す',()=>close(true))));
- open('冒険が始まる','WELCOME, TRAVELLER',b)
+ let b=container(),hero=el('div','journey-hero');hero.append(el('div','eyeline','CHAPTER 01 · LEARNING CITY'),el('h3','','川の謎を解く、6つの準備エリア'),para('まず身近な生活と英語をつなげ、川辺を観察しよう。タイピング・エコーアリーナ・ジャンプで英語を練習し、使えるようになったら冒険に出発！'));
+ const stations=el('div','journey-steps');for(const type of LQPrep.order){const a=LQPrep.lessons[type];stations.append(el('div','journey-step',a.name+' ・ '+a.description))}
+ b.append(hero,stations,el('div','quest-onboarding','黄色い★が次の目的地。WASD / 矢印、ドラッグで移動・視点変更、Fで調べる。操作が苦手なら案内ボタンで直接移動できます。'),row(btn('学習都市へ：レッスンを始める',()=>prepUI.home(),'primary'),btn('自分で歩いて探す',()=>close(true))));
+ open('冒険の準備が始まる','WELCOME, TRAVELLER',b,{wide:true})
 }
 let questCurrent=null;
 function targetForQuest(q){
@@ -781,7 +988,7 @@ function questDirection(){
 }
 function refreshQuest(){
  if(!s)return;let q=questCurrent=LQGuide.next(s);
- text('questStep',q.type==='done'?'全11任務完了':'任務 '+q.index+' / 11 • '+q.step);
+ text('questStep',q.type==='done'?'全11任務完了':q.type==='prep'?'準備 '+q.index+' / 6 • '+q.step:'任務 '+q.index+' / 11 • '+q.step);if(q.type==='prep')$('questFill').style.width=(q.index-1)*100/6+'%';
  text('questName',q.action);text('questWhere',q.where);text('questDesc',q.detail);text('questCount',q.progress);text('guideBtn',q.cta);questDirection();
 }
 function guidedVocab(){
@@ -809,6 +1016,7 @@ function goNextQuest(){
  const t=targetForQuest(q);
  if(!t||!W.teleport(t)){refreshQuest();return toast('目的地へ歩いて近づいてください。')}
  refreshQuest();save(true);
+ if(q.type==='prep')return prepUI.room(q.prep);
  if(q.type==='vocab')return guidedVocab();
  if(q.type==='xp')return guidedXp();
  if(q.type==='review')return review();
@@ -818,7 +1026,7 @@ function goNextQuest(){
 }
 function mapMenu(){let b=container(),grid=el('div','map-grid');b.append(para('マップ上の施設・主要地点へのショートカット。未解放の場所へは移動できません。'));const filter=W.locationTargets().filter(p=>p.kind!=='resource'&&(p.kind!=='chest'||D.ensure(s).clues.treasure)&&p.kind!=='wild');for(const p of filter){let b1=btn(p.name,()=>{W.teleport(p);close(true);setTimeout(()=>setNear(W.getNear()),160);});b1.append(el('small','',p.desc||p.en||''));grid.append(b1)}b.append(grid);
  if(s.place==='field'){b.append(el('h3','','探索地'),row(btn('森の入口',()=>{W.teleport({x:33,z:47});close(true)}),btn('森の北',()=>{W.teleport({x:18,z:39});close(true)}),btn('森の奥',()=>{W.teleport({x:19,z:62});close(true)}),btn('森の南',()=>{W.teleport({x:25,z:76});close(true)}),btn('山のふもと',()=>{W.teleport({x:49,z:29});close(true)}),btn('水辺',()=>{W.teleport({x:58,z:59});close(true)})));if(s.events.E07)b.append(row(btn('東の神殿へ',()=>{W.teleport({x:81,z:83});close(true)})))}
- b.append(row(btn(s.place==='hub'?'冒険へ':'ハブに帰る',()=>s.place==='hub'?chapterSelect():worldMove('hub'),'primary')));open('マップ','WORLD MAP',b)}
+ b.append(row(btn('学習都市を開く',()=>prepUI.home()),btn(s.place==='hub'?'冒険へ':'ハブに帰る',()=>s.place==='hub'?chapterSelect():worldMove('hub'),'primary')));open('マップ','WORLD MAP',b)}
 function discovery(){let b=container();if(!LQDialogue.ensure(s).clues.river&&!s.events.E01)return npcChat('maya');b.append(el('div','speaker','Maya / 村人'),row(btn('英語で Maya と話す',()=>npcChat('maya'))));b.append(el('div','story','The river near our town is dirty. Some fish and birds cannot live there now.\n\n川の光が消えてしまった。まず、川に関わる7つの語を知ってほしい。'));b.append(row(btn('▶ 話を聞く',()=>say('The river near our town is dirty. Some fish and birds cannot live there now.','intro'))));let grid=el('div','grid');for(const w of P.words){let c=card(w.en,s.words[w.id]?w.ja+' • '+w.example:'意味と例文を確認する',btn(s.words[w.id]?'▶ '+w.ja:'発見する',()=>{L.learnWord(s,w.id);update();say(w.en,wordClip(w));discovery()},s.words[w.id]?'good':''));grid.append(c)}b.append(el('h3','','重点語の発見 '+Object.keys(s.words).length+'/7'),grid);if(s.events.E01)b.append(el('div','feedback','7語を発見しました。音の修練所と戦闘訓練が解放されました。'),row(btn('次の任務：音の修練所へ',goNextQuest,'primary'),btn('森へ探索',()=>{close(true);W.teleport({x:33,z:47})})));open('水の街の依頼','E01 · WORD DISCOVERY',b,{wide:true})}
 function locked(id,name){let b=container();b.append(para('先に「'+name+'」を完了してください。'),row(btn('現在の任務へ案内',goNextQuest,'primary'),btn('地図を開く',mapMenu),btn('戻る',()=>close(true))));open('まだ準備が必要','QUEST LOCKED',b)}
 function soundForge(){if(!s.events.E01)return locked('E01','水の街の依頼');releaseRecording();let b=container();b.append(para('音を聞き、自分で発音しよう。各語句5回。発声を記録して数えますが、音素の正確さは採点しません。録音は端末内で確認し、保存・送信しません。'));const current=['bridge','river','pick up'].find(w=>L.soundCount(s,w)<5);
@@ -861,12 +1069,12 @@ function wild(p){let b=container();const data=L.PETS[p.pet];if(s.pets[p.pet]){b.
  b.append(actions,feedback);open(data.name,'WILD COMPANION',b)
 }
 function bag(){let b=container(),grid=el('div','inv-list');for(const [id,item] of Object.entries(L.ITEMS))grid.append(add(el('div'),el('span','',item.name),el('b','',s.bag[id]||0)));b.append(para('所持品と装備。回復果・SP薬は戦闘外でも使用できます。'),grid,row(btn('回復果を使う',()=>{if(L.useItem(s,'fruit')){update();bag()}else toast('HPが満タンか、回復果がありません')}),btn('SP薬を使う',()=>{if(L.useItem(s,'ether')){update();bag()}else toast('SPが満タンか、SP薬がありません')})));b.append(el('h3','','装備変更'));const gear=el('div','grid');for(const [id,r] of Object.entries(L.RECIPES))if(r.slot&&s.owned[id])gear.append(card(r.name,r.desc,btn(s.gear[r.slot]===id?'装備中':'装備',()=>{s.gear[r.slot]=id;update();bag()},s.gear[r.slot]===id?'good':'')));if(!gear.children.length)gear.append(para('装備は制作で入手できます。','hint'));b.append(gear,row(btn('制作',craftMenu),btn('仲間・職業',petGarden)));open('バッグ','INVENTORY',b,{wide:true})}
-function journal(){let b=container();b.append(para('学習Lv.'+L.lvl(s)+' / '+s.xp+' XP　冒険XP '+s.adventureXp+'　戦闘勝利 '+L.winCount(s)+'回　語彙確認 '+L.totalCore(s)+'/21'));for(const [id,name] of L.EVT)b.append(add(el('div','event-row'),badge(id),el('span','',name),badge(s.events[id]?'完了':'未完了',s.events[id]?'':'pending')));b.append(el('h3','','集めた事実'));for(const q of P.gap){b.append(el('div','card',s.facts[q.fact]?q.response:'未取得の情報'))}const dlg=LQDialogue.ensure(s);b.append(el('h3','','会話で得た手がかり'),...Object.entries(LQDialogue.facts).filter(([id])=>dlg.clues[id]).map(([id,f])=>el('div','card',f)),para('NPC会話 '+dlg.log.length+' ターン記録（端末内のみ）','hint'));b.append(el('h3','','語彙の目標'),el('div','hint','各語：意味 / 想起 / 文脈 / 音声'),...P.words.map(w=>{let n=el('div','event-row',w.en+' / '+w.ja);n.append(badge(['m','r','c','l'].map(k=>L.known(s,k+'-'+w.id)?'✓':'–').join(' ')));return n}));
+function journal(){let b=container();b.append(el('h3','','レッスンの準備'),...LQPrep.order.map(k=>el('div','event-row',LQPrep.lessons[k].name+' '+(LQPrep.completed(s,k)?'✓ 修了':'未達成'))),para('学習Lv.'+L.lvl(s)+' / '+s.xp+' XP　冒険XP '+s.adventureXp+'　戦闘勝利 '+L.winCount(s)+'回　語彙確認 '+L.totalCore(s)+'/21'));for(const [id,name] of L.EVT)b.append(add(el('div','event-row'),badge(id),el('span','',name),badge(s.events[id]?'完了':'未完了',s.events[id]?'':'pending')));b.append(el('h3','','集めた事実'));for(const q of P.gap){b.append(el('div','card',s.facts[q.fact]?q.response:'未取得の情報'))}const dlg=LQDialogue.ensure(s);b.append(el('h3','','会話で得た手がかり'),...Object.entries(LQDialogue.facts).filter(([id])=>dlg.clues[id]).map(([id,f])=>el('div','card',f)),para('NPC会話 '+dlg.log.length+' ターン記録（端末内のみ）','hint'));b.append(el('h3','','語彙の目標'),el('div','hint','各語：意味 / 想起 / 文脈 / 音声'),...P.words.map(w=>{let n=el('div','event-row',w.en+' / '+w.ja);n.append(badge(['m','r','c','l'].map(k=>L.known(s,k+'-'+w.id)?'✓':'–').join(' ')));return n}));
  b.append(el('h3','','練習記録'),...['bridge','river','pick up'].map(w=>el('div','event-row',w+'：録音発声 '+(s.sound[w]?.voice||0)+'回、代替 '+(s.sound[w]?.alt||0)+'回')),para('音声記録は発音の正確さの証明ではありません。会話の進行判定は語句と文脈に基づきます。自由会話の生成は任意の端末内LLM、未使用時はルール応答です。','hint'));
  b.append(row(btn('学習記録JSONを保存',()=>download('LexiQuest_River_学習記録.json',{pack:P.id,xp:s.xp,events:s.events,answers:s.answers,sound:s.sound,facts:s.facts,dialogue:LQDialogue.ensure(s),finished:s.finished})),btn('セーブを保存',()=>download('LexiQuest_save.json',s))));open('冒険手帳','JOURNAL & LEARNING LOG',b,{wide:true})}
-function menu(){let b=container();b.append(para('セーブ：'+(lastSaved?new Date(lastSaved).toLocaleTimeString('ja-JP'):'未保存')+' • 端末内のみ'),row(btn('保存して続ける',()=>{save(true);close(true)},'primary'),btn('タイトルへ戻る',()=>{save(true);screen='title';$('title').hidden=false;$('hud').hidden=true;W.setScreen(true);close(true);updateContinue()})),row(btn('セーブを書き出す',()=>download('LexiQuest_save.json',s)),btn('セーブを読み込む',()=>importSave()),btn('操作方法',help)));b.append(row(btn('NPC会話AIの設定',()=>npcAISettings(menu))));b.append(para('バージョン0.2.5（半二重音声会話）、オンライン個人プレイ試作品。共有ハブ・Firebase保存は後続段階。','hint'));const st=W.stats();b.append(para('描画参考 '+st.fps+' fps / フレーム時間p95 '+st.p95+'ms（この端末の観測）','hint'));open('メニュー','SYSTEM',b)}
+function menu(){let b=container();b.append(para('セーブ：'+(lastSaved?new Date(lastSaved).toLocaleTimeString('ja-JP'):'未保存')+' • 端末内のみ'),row(btn('保存して続ける',()=>{save(true);close(true)},'primary'),btn('タイトルへ戻る',()=>{save(true);screen='title';$('title').hidden=false;$('hud').hidden=true;W.setScreen(true);close(true);updateContinue()})),row(btn('セーブを書き出す',()=>download('LexiQuest_save.json',s)),btn('セーブを読み込む',()=>importSave()),btn('操作方法',help)));b.append(row(btn('学習都市',()=>prepUI.home()),btn('NPC会話AIの設定',()=>npcAISettings(menu))));b.append(para('バージョン0.3.0（学習都市・3種のミニゲーム）、オンライン個人プレイ試作品。共有ハブ・Firebase保存は後続段階。','hint'));const st=W.stats();b.append(para('描画参考 '+st.fps+' fps / フレーム時間p95 '+st.p95+'ms（この端末の観測）','hint'));open('メニュー','SYSTEM',b)}
 function importSave(){const input=el('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{if(!input.files[0]||input.files[0].size>2e6)throw Error('ファイルサイズ');const d=JSON.parse(await input.files[0].text());if(!L.sanitize(d))throw Error('互換性または形式');activate(d);toast('セーブを復元しました')}catch{toast('セーブの形式が正しくありません')}};input.click()}
-function help(){let b=container();b.append(para('PC：WASD / 矢印で移動、ドラッグで視点変更、Spaceでジャンプ、Shiftで走る。Fで近くのNPC・敵・施設を調べる。Vで一人称・三人称を切り替えます。'),para('スマートフォン：左のスティック、右側スワイプで視点変更。画面のボタンでジャンプ・探索。'),para('M：地図、R：ハブへ帰還／冒険再開、I：バッグ、T：復習、H：説明、Esc：メニュー。'),para('NPCに英語を文字または音声で自由入力し、橋や道の情報を集め、村長と交渉できます。音声会話は相手が話し終わってから自分が話す半二重方式です。AIを使わなくても進行可能。教員がクラウドAIを設定すればモデルのダウンロードなしで会話できます。'),para('英語の正解が技を発動します。HPがなくなっても学習記録は失いません。音声練習は録音の発声区間のみ検出、マイクなしの代替も可能です。'),para('個人拠点：タイルをクリックして対象を選択し、置く・撤去・掘る・埋める。自分の土地だけ編集できます。'),row(btn('閉じる',()=>close(true),'primary')));open('操作と遊び方','HOW TO PLAY',b)}
+function help(){let b=container();b.append(para('PC：WASD / 矢印で移動、ドラッグで視点変更、Spaceでジャンプ、Shiftで走る。Fで近くのNPC・敵・施設を調べる。Vで一人称・三人称を切り替えます。'),para('スマートフォン：左のスティック、右側スワイプで視点変更。画面のボタンでジャンプ・探索。'),para('M：地図、R：ハブへ帰還／冒険再開、I：バッグ、T：復習、H：説明、Esc：メニュー。'),para('冒険開始時は学習都市で6つの準備エリアをクリア。NPCに英語を文字または音声で自由入力し、橋や道の情報を集め、村長と交渉できます。音声会話は相手が話し終わってから自分が話す半二重方式です。AIを使わなくても進行可能。教員がクラウドAIを設定すればモデルのダウンロードなしで会話できます。'),para('英語の正解が技を発動します。HPがなくなっても学習記録は失いません。音声練習は録音の発声区間のみ検出、マイクなしの代替も可能です。'),para('個人拠点：タイルをクリックして対象を選択し、置く・撤去・掘る・埋める。自分の土地だけ編集できます。'),row(btn('閉じる',()=>close(true),'primary')));open('操作と遊び方','HOW TO PLAY',b)}
 function audioSettings(){let b=container(),sw=el('div','settings');for(let [key,lab] of [['bgm','BGM'],['sfx','効果音']]){const label=el('label','',lab+' '),ck=el('input');ck.type='checkbox';ck.checked=config[key];ck.onchange=()=>{config[key]=ck.checked;storeSettings();startSound()};label.append(ck);const rg=el('input');rg.type='range';rg.min='0';rg.max='1';rg.step='.05';rg.value=config[key+'Volume'];rg.oninput=()=>{config[key+'Volume']=Number(rg.value);storeSettings()};sw.append(row(label),rg)}b.append(sw,row(btn('閉じる',()=>close(true),'primary')));open('音量設定','AUDIO',b)}
 function bossGate(){let b=container(),gaps=L.bossGaps(s);b.append(para('学習Lv6とすべての必須任務が、守護者への挑戦資格になります。'));if(gaps.length)b.append(el('div','feedback wrong','未達成：\n'+gaps.join('\n')),row(btn('手帳を確認',journal),btn('閉じる',()=>close(true))));else if(s.events.E09)b.append(el('div','feedback','守護者の試練は完了。ハブで報告しましょう。'),row(btn('ハブで報告',()=>{worldMove('hub');W.teleport(LQWorld.HUB.find(p=>p.id==='report'));report()},'primary')));else {b.append(el('div','story','守護者: Show me what you learned.\n三つの試練：語彙の鍵・判断・ことばによる解決。'),row(btn('第'+(s.bossPhase+1)+'の試練へ',()=>{if(s.place!=='field'){worldMove('field');W.teleport(LQWorld.FIELD.find(p=>p.id==='boss'))}startBoss()},'primary')))}open('川の守護者','E09 · BOSS GATE',b)}
 function battlePanel(){const B=battle;if(!B)return;let b=container();let top=el('div','battle-top'),enemy=el('div','battle-enemy'),player=el('div','battle-enemy');enemy.append(el('strong','',B.name),el('div','monster',B.boss?'🔮':({grass:'🌱',fire:'🔥',water:'💧',lightning:'⚡'})[B.kind]),el('small','','HP '+B.hp+'/'+B.max));let hp=el('div','bbar');let fill=el('i');fill.style.width=100*B.hp/B.max+'%';hp.append(fill);enemy.append(hp);player.append(el('strong','','あなた　Lv.'+L.lvl(s)),el('div','monster','⚔'),el('small','','HP '+s.hp+'/'+L.maxHP(s)+'　SP '+s.sp+'/'+L.maxSP(s)));hp=el('div','bbar player');fill=el('i');fill.style.width=100*s.hp/L.maxHP(s)+'%';hp.append(fill);player.append(hp);top.append(enemy,player);b.append(top,el('div','battle-log',B.log||'技を選んで攻撃。英語の行為が技になります。'));
@@ -903,16 +1111,16 @@ function npcAISettings(back){
  b.append(status,para('Gemma 4 26B（思考OFF）を標準とし、障害時はGPT-OSS 20Bに自動切替。PhoneLLM Mini Alpha 2も選択可能。Command Rは専用接続コードで教員評価のみ。モデルのダウンロード不要。','hint'),para('クラウドAI接続先（設定済み）'),dest,para('接続コード'),code,label,row(connect,off),para('会話AIを選ぶ'),models,row(btn('戻る',back||(()=>close(true)))));
  open('NPC会話AI','CLOUD AI',b);refresh()
 }
-function npcChat(id){
+function npcChat(id,prepPhase=null,prepStarter=''){
  const npc=D.NPC[id],d=D.ensure(s);if(!npc)return;
  let chatState=s,abort=null,waiting=false,alive=true,assisted=false,sequence=0,clarify=null,voiceMode=false,voiceError='';
  const b=el('div','npc-dialogue'),header=el('div','npc-header'),portrait=el('div','npc-portrait',({maya:'✿',theo:'⚑',nia:'✧',fisher:'♒',trader:'◆',council:'♜',report:'✿'})[id]),meta=add(el('div'),el('b','npc-name',npc.name),el('small','',npc.role)),status=el('span','npc-mode',aiLabel());header.append(portrait,meta,status);b.append(header);
  const goal=el('div','npc-goal'),log=el('div','npc-log');log.setAttribute('role','log');log.setAttribute('aria-live','polite');
  function line(who,txt,mode=''){let item=el('div','npc-line '+who);item.append(el('small','',who==='player'?'YOU':npc.name+(mode?' • '+mode:'')),el('div','npc-bubble',txt));if(who==='npc')item.append(btn('▶',()=>replay(txt),'npc-speak'));log.append(item);log.scrollTop=log.scrollHeight;return item}
- const old=(d.history[id]||[]).slice(-8);line('npc',npc.initial);for(const item of old){line('player',item.input);line('npc',item.reply,LQCloud.label(item.mode)||(item.mode==='llm'?'旧端末内AI':''))}
+ const old=(d.history[id]||[]).slice(-8);line('npc',prepPhase==='schema'?'Hello! Do you see trash near your town?':prepPhase==='transfer'?'What can we do to help the river?':npc.initial);for(const item of old){line('player',item.input);line('npc',item.reply,LQCloud.label(item.mode)||(item.mode==='llm'?'旧端末内AI':''))}
  const input=el('input','npc-input');input.placeholder='英語で話す…';input.autocomplete='off';input.maxLength=180;input.setAttribute('aria-label','NPCへの英文');
- let send=btn('送信 →',()=>submit(),'primary'),hintOut=el('p','npc-hint'),hint=btn('ヒント',()=>{assisted=true;text(hintOut,id==='maya'&&!d.clues.river?'例：What is wrong with the river?':id==='theo'?'例：Can we cross the bridge?':id==='nia'&&!s.facts.path?'例：Which path can we use?':id==='nia'&&!s.facts.gloves?'例：What do we need to bring?':D.hint(s,id))},'tiny'),repeat=btn('▶ 最後の返答',()=>replay(d.history[id]?.at(-1)?.reply||npc.initial),'tiny');
- let ai=btn('クラウドAI設定',()=>npcAISettings(()=>npcChat(id)),'tiny'),manual=btn('軽量会話に切替',()=>{LQCloud.disconnect();if(abort)abort.abort();refreshAI()},'tiny');
+ let send=btn('送信 →',()=>submit(),'primary'),hintOut=el('p','npc-hint'),hint=btn('ヒント',()=>{assisted=true;text(hintOut,prepPhase?'例：'+prepStarter:id==='maya'&&!d.clues.river?'例：What is wrong with the river?':id==='theo'?'例：Can we cross the bridge?':id==='nia'&&!s.facts.path?'例：Which path can we use?':id==='nia'&&!s.facts.gloves?'例：What do we need to bring?':D.hint(s,id))},'tiny'),repeat=btn('▶ 最後の返答',()=>replay(d.history[id]?.at(-1)?.reply||npc.initial),'tiny');
+ let ai=btn('クラウドAI設定',()=>npcAISettings(()=>npcChat(id,prepPhase,prepStarter)),'tiny'),manual=btn('軽量会話に切替',()=>{LQCloud.disconnect();if(abort)abort.abort();refreshAI()},'tiny');
  const actions=el('div','npc-actions'),clueText=el('div','npc-clues');
  const voicePanel=el('div','npc-voice'),voiceStatus=el('div','npc-voice-status','文字入力モード'),voiceConsent=el('p','hint','音声認識・読み上げはブラウザ機能です。端末によって外部音声サービスへ送信されます。このゲームは音声を保存しません。氏名・連絡先は話さないでください。');
  voiceStatus.setAttribute('role','status');voiceStatus.setAttribute('aria-live','polite');
@@ -959,9 +1167,9 @@ function npcChat(id){
  function replay(txt){if(!alive||waiting||voice.state()!=='idle')return;voiceError='';if(!voice.speak(txt))text(voiceStatus,'この端末では読み上げを利用できません。')}
  function cancelVoiceForHidden(e){if(document.hidden||e.type==='pagehide'){autoNext.checked=false;voice.cancel();if(voiceMode)text(voiceStatus,'非表示のため音声を停止しました。')}}
  document.addEventListener('visibilitychange',cancelVoiceForHidden);window.addEventListener('pagehide',cancelVoiceForHidden);
- b.append(goal,el('p','hint','英文を入力するか、音声会話をONにしてください。何を聞けばよいか迷ったら「ヒント」を押しましょう。'),log,add(el('div','npc-compose'),input,send),voicePanel,row(hint,repeat,ai,manual),hintOut,clueText,actions);
+ b.append(goal,el('p','hint','英文を入力するか、音声会話をONにしてください。何を聞けばよいか迷ったら「ヒント」を押しましょう。'),...(prepPhase?[add(el('div','prep-evidence',prepStarter),btn('▶ 例文を聞く',()=>replay(prepStarter),'tiny'))]:[]),log,add(el('div','npc-compose'),input,send),voicePanel,row(hint,repeat,ai,manual),hintOut,clueText,actions);
  function refreshAI(){if(!alive)return;text(status,aiLabel());ai.disabled=npcLoading||waiting;manual.disabled=!LQCloud.ready()||waiting||voice.state()!=='idle';syncVoice();if(npcError)text(hintOut,npcError)}
- function refresh(){if(!alive)return;text(goal,'任務：'+(id==='nia'&&!s.facts.path?'どの道を使えるか英語で尋ねよう':id==='nia'&&!s.facts.gloves?'必要な道具を英語で尋ねよう':D.goal(s,id)));clueText.replaceChildren();const ids=({maya:['river'],theo:['bridge'],nia:['path','gloves'],fisher:['fish','treasure'],trader:['trade'],council:[],report:[]})[id];for(const k of ids)if(d.clues[k])clueText.append(el('span','badge','✓ '+D.facts[k]));actions.replaceChildren();if(id==='maya'&&d.clues.river)actions.append(btn('重点語を調べる →',discovery,'primary'));if(id==='council'&&s.events.E08)actions.append(btn('作戦成立：冒険へ →',()=>worldMove('field'),'primary'));if(id==='report'&&s.finished)actions.append(btn('第1章クリア →',report,'primary'));if((id==='theo'&&s.facts.bridge)||(id==='nia'&&s.facts.path&&s.facts.gloves))actions.append(btn('現在の任務に進む',goNextQuest,'primary'));if(id==='fisher'&&d.clues.treasure)actions.append(btn('宝箱の位置を地図で確認',mapMenu));refreshAI()}
+ function refresh(){if(!alive)return;text(goal,'任務：'+(prepPhase==='schema'?'日常の場所についてMayaに話そう':prepPhase==='transfer'?'できることと理由をMayaに話そう':id==='nia'&&!s.facts.path?'どの道を使えるか英語で尋ねよう':id==='nia'&&!s.facts.gloves?'必要な道具を英語で尋ねよう':D.goal(s,id)));clueText.replaceChildren();const ids=({maya:['river'],theo:['bridge'],nia:['path','gloves'],fisher:['fish','treasure'],trader:['trade'],council:[],report:[]})[id];for(const k of ids)if(d.clues[k])clueText.append(el('span','badge','✓ '+D.facts[k]));actions.replaceChildren();if(prepPhase){actions.append(btn('準備エリアに戻る →',()=>prepUI.social(prepPhase),'primary'));refreshAI();return}if(id==='maya'&&d.clues.river)actions.append(btn('重点語を調べる →',discovery,'primary'));if(id==='council'&&s.events.E08)actions.append(btn('作戦成立：冒険へ →',()=>worldMove('field'),'primary'));if(id==='report'&&s.finished)actions.append(btn('第1章クリア →',report,'primary'));if((id==='theo'&&s.facts.bridge)||(id==='nia'&&s.facts.path&&s.facts.gloves))actions.append(btn('現在の任務に進む',goNextQuest,'primary'));if(id==='fisher'&&d.clues.treasure)actions.append(btn('宝箱の位置を地図で確認',mapMenu));refreshAI()}
  async function submit(){
   if(waiting||!alive||s!==chatState||voice.state()!=='idle')return;const raw=input.value.trim();if(!raw)return;input.value='';waiting=true;voiceError='';syncVoice();line('player',raw);text(hintOut,'');const seq=++sequence;
   let r=D.classify(s,id,raw);if(clarify&&D.yes(L.norm(raw))&&!/\b(no|not|dont|cannot)\b/.test(L.norm(raw))){r=D.classify(s,id,clarify);assisted=true}clarify=null;let response=r.options[(d.history[id]?.length||0)%r.options.length],mode='rule',ms=0;let pending;
@@ -972,7 +1180,7 @@ function npcChat(id){
    finally{clearTimeout(timer);abort=null;pending?.remove()}
   }
   if(!alive||seq!==sequence||s!==chatState)return;
-  const fresh=D.apply(s,id,r,raw,response,mode,ms,assisted);assisted=false;line('npc',response,LQCloud.label(mode)||(mode==='fallback'?'支援応答':'軽量'));if(fresh){sfx('win');toast('新しい手がかり・報酬を獲得！')}else sfx('move');if(r.hint)text(hintOut,'ヒント：'+D.hint(s,id));
+  const fresh=D.apply(s,id,r,raw,response,mode,ms,assisted);if(prepPhase)LQPrep.dialogue(s,prepPhase,raw);assisted=false;line('npc',response,LQCloud.label(mode)||(mode==='fallback'?'支援応答':'軽量'));if(fresh){sfx('win');toast('新しい手がかり・報酬を獲得！')}else sfx('move');if(r.hint)text(hintOut,'ヒント：'+D.hint(s,id));
   update();waiting=false;refresh();log.scrollTop=log.scrollHeight;if(voiceMode&&!document.hidden){if(!voice.speak(response))text(voiceStatus,'読み上げ非対応です。英文を確認してから話してください。')}else input.focus();
  }
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}});
@@ -981,10 +1189,12 @@ function npcChat(id){
 }
 
 function doInteraction(p=near){if(!p||modalOpen||!s)return;switch(p.kind){case 'enemy':return startBattle(p);case 'resource':if(L.collect(s,p.id,p.item)){update();sfx();toast(L.ITEMS[p.item].name+' を '+(s.job==='ranger'?5:4)+'個採集')}else toast('まだ再出現していないか、バッグがいっぱいです。');return;case 'rest':L.heal(s);update();sfx();toast('HPとSPが回復しました');return;case 'chest':if(L.award(s,'chest:'+p.id,{coins:20,xp:15,items:{crystal:2,bait:1}})){sfx('win');update();toast('宝箱！ 20コイン・結晶・誘引果')}else toast('宝箱は開けました');return;case 'wild':return wild(p);}
- switch(p.id){case 'gate':return chapterSelect();case 'sound':return soundForge();case 'craft':return workshop();case 'scout':return scout();case 'council':return council();case 'pet':return petGarden();case 'base':return worldMove('base');case 'report':return report();case 'guide':return guide();case 'maya':return discovery();case 'fisher':case 'trader':case 'theo':case 'nia':return infoGap(p.id);case 'route':return route();case 'boss':return bossGate();case 'return':return worldMove('hub');case 'basecraft':return craftMenu();case 'cave':toast('結晶の洞窟。石精や石・結晶を探そう。');return}
+ switch(p.id){case 'prep-plaza':return prepUI.social(LQPrep.completed(s,'schema')?'transfer':'schema');case 'prep-lab':return prepUI.lab();case 'prep-target':return prepUI.arcade('target');case 'prep-type':return prepUI.arcade('typing');case 'prep-platform':return prepUI.arcade('platform');case 'gate':return chapterSelect();case 'sound':return soundForge();case 'craft':return workshop();case 'scout':return scout();case 'council':return council();case 'pet':return petGarden();case 'base':return worldMove('base');case 'report':return report();case 'guide':return guide();case 'maya':return discovery();case 'fisher':case 'trader':case 'theo':case 'nia':return infoGap(p.id);case 'route':return route();case 'boss':return bossGate();case 'return':return worldMove('hub');case 'basecraft':return craftMenu();case 'cave':toast('結晶の洞窟。石精や石・結晶を探そう。');return}
 }
 function buildOp(op){if(!s||s.place!=='base'||!tile)return toast('土地のタイルを選択してください');if(Math.hypot(tile.x+.5-W.position().x,tile.z+.5-W.position().z)>6)return toast('近くのタイルを選択してください');if(!L.block(s,tile.x,tile.z,op,$('material').value))return toast('素材・高さ・土地の条件を確認してください');update();W.redrawBuild();sfx('move');toast('建築を更新しました')}
-try{W=LQWorld.createWorld($('world'),{near:setNear,position:()=>{dirty=true;questDirection()},encounter:p=>{if(!modalOpen&&!battle)startBattle(p)},tile:p=>{tile=p;text('tileText','('+p.x+', '+p.z+') を選択')},toast})}catch(e){frameError=e;$('fatal').hidden=false;text('fatal','3D描画を開始できません。WebGL対応ブラウザとハードウェアアクセラレーションを確認してください。');$('newBtn').disabled=true}
+const prepUI=LQPrepUI.create({el,btn,row,para,open,say,sfx,state:()=>s,update:()=>{if(screen==='prep-preview'){L.updateEvents(s);return}update()},close,chat:(id,phase,starter)=>npcChat(id,phase,starter),travel:()=>{if(screen==='prep-preview'){let b=container();b.append(para('体験版の準備ステージ完了です。3D対応ブラウザで「新しい冒険」を始めて本編へ進みましょう。体験版の進捗は保存されません。'),row(btn('閉じる',()=>close(true),'primary')));open('体験完了','PREVIEW CLEARED',b);return}goNextQuest()}});
+$('titlePrepBtn').onclick=()=>{s=L.fresh();screen='prep-preview';$('fatal').hidden=true;startSound();prepUI.home()};
+try{W=LQWorld.createWorld($('world'),{near:setNear,position:()=>{dirty=true;questDirection()},encounter:p=>{if(!modalOpen&&!battle)startBattle(p)},tile:p=>{tile=p;text('tileText','('+p.x+', '+p.z+') を選択')},toast})}catch(e){frameError=e;$('fatal').hidden=false;text('fatal','3D描画を開始できません。この環境でも「学習都市を試す（2D体験）」は利用できます。');$('newBtn').disabled=true}
 $('newBtn').onclick=()=>{startSound();if(loadSaved()){let b=container();b.append(para('現在のセーブがあります。新しい冒険を開始すると保存枠を上書きします。必要なら先に書き出してください。'),row(btn('セーブを書き出す',()=>download('LexiQuest_save.json',loadSaved()||loadSaved(BACK))),btn('新規作成',newSetup,'primary'),btn('キャンセル',()=>close(true))));open('新しい冒険','CONFIRM',b)}else newSetup()};
 $('continueBtn').onclick=()=>{const d=loadSaved()||loadSaved(BACK);if(d)activate(d);else toast('保存データがありません')};$('titleHelp').onclick=help;$('closeModal').onclick=()=>close();$('helpBtn').onclick=help;$('soundBtn').onclick=audioSettings;$('menuBtn').onclick=menu;$('mapBtn').onclick=mapMenu;$('guideBtn').onclick=goNextQuest;$('questListBtn').onclick=guide;$('questFold').onclick=()=>{const folded=$('questTracker').classList.toggle('folded');$('questFold').textContent=folded?'+':'−';$('questFold').setAttribute('aria-label',folded?'任務案内を展開':'任務案内を折りたたむ')};$('hubBtn').onclick=returnHub;$('journalBtn').onclick=journal;$('bagBtn').onclick=bag;$('reviewBtn').onclick=review;$('viewBtn').onclick=()=>toast(W.toggleView()?'一人称視点':'三人称視点');$('interactBtn').onclick=()=>doInteraction();$('touchUse').onclick=()=>doInteraction();$('touchJump').onclick=()=>W.jump();$('touchRun').addEventListener('pointerdown',()=>W.setRun(true));['pointerup','pointercancel','pointerleave'].forEach(e=>$('touchRun').addEventListener(e,()=>W.setRun(false)));
 $('placeBlock').onclick=()=>buildOp('place');$('removeBlock').onclick=()=>buildOp('remove');$('digBlock').onclick=()=>buildOp('dig');$('fillBlock').onclick=()=>buildOp('fill');

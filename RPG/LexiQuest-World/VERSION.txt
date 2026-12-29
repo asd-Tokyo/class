@@ -1,4 +1,4 @@
-LexiQuest World 0.2.5
+LexiQuest World 0.3.0
 2026-12-30
-Half-duplex NPC voice conversation, editable STT, optional auto-send and automatic next-turn recognition.
-Cloud AI worker unchanged. Browser SpeechRecognition/SpeechSynthesis used; no voice recording retained.
+Learning City: schema dialogue, four environmental clues, moving-word target arcade, typing runner, platform phrase game, and transfer dialogue.
+Existing cloud AI/voice system retained. Legacy saves supported. 2D preview available independently of WebGL.
