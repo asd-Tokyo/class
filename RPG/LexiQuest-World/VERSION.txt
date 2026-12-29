@@ -1,0 +1,1 @@
+LexiQuest World v0.2.1 — browser-only NPC conversation prototype
