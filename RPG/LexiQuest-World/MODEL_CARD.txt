@@ -1,0 +1,8 @@
+SmolLM2-135M-Instruct, HuggingFaceTB / Hugging Face Smol Models Research
+Upstream: https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
+Quantized GGUF: https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF
+Original filename: SmolLM2-135M-Instruct-Q4_K_M.gguf
+Local filename: smollm.gguf (105,454,432 bytes, SHA256 2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d)
+License: Apache License 2.0 (both model cards; copy included).
+Model is redistributed as obtained, not retrained or fine-tuned. No inference API.
+The local app uses the model to select context-appropriate, pre-authored NPC reply candidates and tentative intent clarification. Deterministic game rules validate quest progress.
