@@ -20,4 +20,21 @@ a.toggle('effects');const before=osc;a.play('gold');assert.equal(osc,before);a.t
 a.setGame(g());assert.ok(a.track);assert.equal(downloads,1);
 a.setHidden(true);assert.equal(a.track,null);a.play('correct');assert.equal(osc,before);
 a.setHidden(false);assert.ok(a.track);a.reset();assert.equal(a.track,null);assert.equal(a.mode,'idle');
+// Actual gain ramps, separate volume, zero-volume track continuity, and persistence.
+const mem=new Map();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)}});
+const b=new ArenaAudio();assert.deepEqual(b.volume,{effects:100,bgm:100});
+await b.unlock();b.setMode('world');await b.loading;const track=b.track,startedBefore=started,stoppedBefore=stopped;
+b.setVolume('effects',50);b.setVolume('bgm',25);
+assert.equal(b.fx.gain.value,.39);assert.equal(b.music.gain.value,.17*.25);
+assert.equal(b.track,track);assert.equal(started,startedBefore);assert.equal(stopped,stoppedBefore);
+b.setMode('quiz');assert.equal(b.music.gain.value,.045*.25);
+b.setVolume('bgm',0);assert.equal(b.music.gain.value,0);assert.equal(b.track,track);
+b.setVolume('bgm',125);assert.equal(b.volume.bgm,100);assert.equal(b.music.gain.value,.045);b.setVolume('bgm',NaN);assert.equal(b.volume.bgm,100);
+b.setVolume('effects',0);const oldOsc=osc;b.play('gold');assert.equal(osc,oldOsc);
+b.setVolume('effects',60);b.toggle('effects');assert.equal(b.fx.gain.value,0);
+b.setGame(g({effectsEnabled:false,bgmEnabled:false}));b.setVolume('effects',99);b.setVolume('bgm',99);b.toggle('effects');assert.equal(b.volume.effects,60);assert.equal(b.volume.bgm,100);assert.equal(b.local.effects,false);assert.equal(b.music.gain.value,0);
+const restored=new ArenaAudio();assert.deepEqual(restored.volume,{effects:60,bgm:100});assert.equal(restored.local.effects,false);assert.equal(restored.local.bgm,true);
+mem.set('vocabcraft.audio.preferences.v1',JSON.stringify({local:{effects:'false',bgm:false},volume:{effects:-100,bgm:500}}));const invalid=new ArenaAudio();assert.deepEqual(invalid.volume,{effects:0,bgm:100});assert.deepEqual(invalid.local,{effects:true,bgm:false});
+mem.set('vocabcraft.audio.preferences.v1','{');assert.deepEqual(new ArenaAudio().volume,{effects:100,bgm:100});
+console.log('Volume: independent gains, 0–100 range, no track restart, teacher policy, persistence and invalid storage pass.');
 console.log('Audio: defaults, all 4 settings combinations, local mute, teacher OFF enforcement, loop, ducking, 20 distinct cues, hide and reset pass.');

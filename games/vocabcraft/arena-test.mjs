@@ -110,7 +110,7 @@ let automatic=initialGame({a:{name:'A',joined:0}},0,{minutes:3,batchSize:3,quizS
 // Test the actual browser event handlers against a minimal canvas/event fixture.
 const html=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8'),dragCode=html.slice(html.indexOf('// Free pointer:'),html.indexOf('function releaseStick'));
 let listeners={},turns=[],placed=0,removed=0,touchFixture=false,dragState={started:true,finished:false,show:false,mouseDrag:null},canvasFixture={addEventListener:(n,f)=>listeners[n]=f,classList:{add(){},remove(){}},setPointerCapture(){}},docFixture={pointerLockElement:null,querySelectorAll:()=>[]};
-vm.runInNewContext(dragCode,{helpOpen:()=>false,cv:canvasFixture,state:dragState,document:docFixture,explorationOver:()=>false,encounterBlocked:()=>false,initSound(){},touchMode:()=>touchFixture,mouse:(x,y)=>turns.push([x,y]),makeBlock:()=>placed++,removeBlock:()=>removed++,selectMat(){},$:()=>({}),lock(){}});
+vm.runInNewContext(dragCode,{helpOpen:()=>false,audioPanelOpen:()=>false,cv:canvasFixture,state:dragState,document:docFixture,explorationOver:()=>false,encounterBlocked:()=>false,initSound(){},touchMode:()=>touchFixture,mouse:(x,y)=>turns.push([x,y]),makeBlock:()=>placed++,removeBlock:()=>removed++,selectMat(){},$:()=>({}),lock(){}});
 const mouseEvent=(x,y,button=0,buttons=1,pointerType='mouse')=>({pointerId:1,clientX:x,clientY:y,button,buttons,pointerType,preventDefault(){}});
 listeners.pointermove(mouseEvent(100,100,0,0));ok(turns.length===0,'hover does not change view');
 listeners.pointerdown(mouseEvent(100,100));listeners.pointermove(mouseEvent(150,120));listeners.pointerup(mouseEvent(150,120,0,0));ok(turns.length===1&&placed===0,'drag turns view without placing');
