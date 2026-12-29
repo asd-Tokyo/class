@@ -32,7 +32,7 @@ req('a','place',b.x,b.y,b.z,{type:'stone'});check(g.blocks[k]?.owner==='a'&&g.bl
 req('a','remove',b.x,b.y,b.z);check(!g.blocks[k]&&!!g.holes[k]&&!worldSolid(g,b.x,b.y,b.z),'remove replacement leaves stock tombstone');
 const s=safeRespawn(g.holes,g.blocks,-15,-19,g);check(!Array.from({length:8},(_,y)=>worldSolid(g,Math.floor(s.x),y,Math.floor(s.z))).some(Boolean)&&worldTerrainSolid(g,Math.floor(s.x),-1,Math.floor(s.z)),'respawn avoids stock landmarks');
 check(Object.keys(spawnCoins(2,g.blocks,Math.random,g.holes,g)).length===100,'next coin generation retains 100');
-for(const pad of TRAMPOLINES){const launch=trampolineLaunch(pad,1,1234);let pos={x:pad.x,y:pad.y,z:pad.z},f=launch,peak=0,steps=0;while(f&&steps++<200){const next=stepTrampoline(pos,f,.016,(x,y,z)=>y<0||x< -24.7||x>24.7||z< -24.7||z>24.7||y>10);peak=Math.max(peak,next.y);pos=next;f=next.flight}check(!f&&pos.landed&&Math.abs(Math.hypot(pos.x-pad.x,pos.z-pad.z)-TRAMPOLINE_RANGE)<.01,'20 block ballistic landing '+pad.id);check(peak>5.5&&peak<5.7,'bounded apex '+pad.id)}
+for(const pad of TRAMPOLINES){const launch=trampolineLaunch(pad,1,1234,null,true);let pos={x:pad.x,y:pad.y,z:pad.z},f=launch,peak=0,steps=0;while(f&&steps++<200){const next=stepTrampoline(pos,f,.016,(x,y,z)=>y<0||x< -24.7||x>24.7||z< -24.7||z>24.7||y>10);peak=Math.max(peak,next.y);pos=next;f=next.flight}check(!f&&pos.landed&&Math.abs(Math.hypot(pos.x-pad.x,pos.z-pad.z)-20)<.01,'20 block ballistic landing '+pad.id);check(peak>5.5&&peak<5.7,'bounded apex '+pad.id)}
 const tr=TRAMPOLINES[0];req('a','pick',Math.floor(tr.x),0,Math.floor(tr.z),{id:'pad:'+tr.id},{x:tr.x,y:0,z:tr.z,at:0});check(g.players.a.launch?.vx>0&&g.players.a.launch?.gravity===15,'authorized trampoline activation');
 const seq=g.players.a.launch.seq;
 req('a','pick',0,0,0,{id:'pad:'+TRAMPOLINES[1].id},{x:0,y:0,z:0,at:0});check(g.players.a.launch.seq===seq,'remote trampoline activation denied');
@@ -64,7 +64,7 @@ check(stock(-33,1,-29)&&stock(-33,4,-32)&&stock(-33,7,-35),'mall stair rises bet
 check(!stock(16,1,-29)&&!stock(16,2,-30)&&!stock(16,3,-29),'castle outer gate traversable');
 check(!stock(16,1,-37)&&!stock(16,2,-37)&&stock(16,5,-38),'castle keep entrance and second storey');
 check(stock(5,19,-55)&&stock(28,19,-32),'four tower flags rise above curtain walls');
-check(trampolines(large).length===8&&trampolines(large).every(p=>!stock(Math.floor(p.x),0,Math.floor(p.z))&&!riverCell(Math.floor(p.x),Math.floor(p.z),large)),'eight unobstructed trampolines on dry ground');
+check(trampolines(large).length===12&&trampolines(large).every(p=>!stock(Math.floor(p.x),0,Math.floor(p.z))&&!riverCell(Math.floor(p.x),Math.floor(p.z),large)),'twelve unobstructed trampolines on dry ground');
 check(!!worldArea(-52,2,large)&&!!worldArea(-22,-40,large)&&worldArea(48,-25,large)?.id==='bridge','version-specific public editable areas');
 const removable=V2.find(b=>b.area==='mall'&&b.y===1);check(!!stock(removable.x,removable.y,removable.z),'large map stock accessible');large.holes[blockKey(removable.x,removable.y,removable.z)]={x:removable.x,y:removable.y,z:removable.z};check(!stock(removable.x,removable.y,removable.z)&&landmarkBlocks(large).length===V2.length,'sparse stock deletion tombstone without changing deterministic geometry');
 console.log('All '+n+' world assertions passed; large map '+V2.length+' stock cubes');
