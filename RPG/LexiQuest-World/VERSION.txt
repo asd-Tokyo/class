@@ -1,4 +1,4 @@
-LexiQuest World 0.3.0
+LexiQuest World 0.3.1
 2026-12-30
-Learning City: schema dialogue, four environmental clues, moving-word target arcade, typing runner, platform phrase game, and transfer dialogue.
-Existing cloud AI/voice system retained. Legacy saves supported. 2D preview available independently of WebGL.
+Vocabulary Dojo: 20 words, slow model word x5/ example x3, automated 20-question test, 16/20 pass gate, retry and resume.
+Existing learning city and cloud conversation retained.
