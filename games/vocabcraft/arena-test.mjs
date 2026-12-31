@@ -77,13 +77,15 @@ z=stickVector(30,30,45);ok(z.right>0&&z.forward<0&&Math.hypot(z.right,z.forward)
 let digGame=initialGame({a:{name:'A',joined:0},b:{name:'B',joined:1}},0,{minutes:7,batchSize:3,exploreMs:45000}),digS={};
 const ground={x:0,z:0},foot={x:.5,y:0,z:.5};
 function dig(uid,y,at,loc=foot,x=ground.x,z=ground.z){return applyAction(digGame,digS,deck,uid,{op:'remove',seq:digGame.players[uid].ack+1,at,x,y,z,px:loc.x,py:loc.y,pz:loc.z},{...loc,at},at)}
-ok(terrainBounds(0,-1,0)&&terrainBounds(0,-3,0)&&!terrainBounds(0,-4,0),'three dig layers');ok(positionOk({x:0,y:-3,z:0})&&!positionOk({x:0,y:-6,z:0}),'underground positions');
+ok(terrainBounds(0,-1,0)&&terrainBounds(0,-6,0)&&!terrainBounds(0,-7,0),'six dig layers');ok(positionOk({x:0,y:-6,z:0})&&positionOk({x:0,y:-8,z:0})&&!positionOk({x:0,y:-8.01,z:0}),'underground positions');
 dig('a',-2,1000);ok(!digGame.holes[blockKey(0,-2,0)],'cannot remove buried layer directly');
 dig('a',-1,1200);ok(!terrainSolid(digGame.holes,0,-1,0)&&terrainSolid(digGame.holes,0,-2,0),'surface shared hole');
 dig('b',-1,1300);ok(Object.keys(digGame.holes).length===1,'no duplicate dig');
 dig('a',-2,1500,{x:.5,y:-1,z:.5});ok(!terrainSolid(digGame.holes,0,-2,0),'second layer');
-dig('a',-3,1800,{x:.5,y:-2,z:.5});ok(!terrainSolid(digGame.holes,0,-3,0),'through hole');
-dig('a',-1,2000,{x:20,y:0,z:20});ok(Object.keys(digGame.holes).length===3,'remote dig rejected');
+dig('a',-3,1800,{x:.5,y:-2,z:.5});ok(!terrainSolid(digGame.holes,0,-3,0),'third layer');
+for(let depth=4;depth<=6;depth++){dig('a',-depth,1800+(depth-3)*300,{x:.5,y:1-depth,z:.5});ok(!terrainSolid(digGame.holes,0,-depth,0),'layer '+depth)}
+dig('a',-7,2850,{x:.5,y:-6,z:.5});ok(!digGame.holes[blockKey(0,-7,0)],'seventh layer rejected');
+dig('a',-1,3000,{x:20,y:0,z:20});ok(Object.keys(digGame.holes).length===6,'remote dig rejected');
 const recover=safeRespawn(digGame.holes,digGame.blocks,.5,.5);
 ok(recover.y===6&&terrainSolid(digGame.holes,Math.floor(recover.x),-1,Math.floor(recover.z)),'safe above intact ground');ok(recover.x!==.5||recover.z!==.5,'never same hole');
 let mapHoles={};for(let x=-24;x<=23;x++)for(let z=-24;z<=23;z++)mapHoles[blockKey(x,-1,z)]={x,y:-1,z};let edge=safeRespawn(mapHoles,{},0,0);ok(edge.y===6&&terrainSolid(mapHoles,Math.floor(edge.x),-1,Math.floor(edge.z)),'protected perimeter fallback');
