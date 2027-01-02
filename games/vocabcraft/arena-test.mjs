@@ -111,12 +111,12 @@ stepClock(gate,gs,deck,gate.end);ok(gate.status==='finished'&&!gs.a&&!gs.b,'end 
 let automatic=initialGame({a:{name:'A',joined:0}},0,{minutes:3,batchSize:3,quizStartMode:'auto',exploreMs:15000}),ats={};stepClock(automatic,ats,deck,15000);ok(ats.a.phase==='question'&&ats.a.start===15000,'automatic mode unchanged');
 // Test the actual browser event handlers against a minimal canvas/event fixture.
 const html=fs.readFileSync(new URL('./arena.html',import.meta.url),'utf8'),dragCode=html.slice(html.indexOf('// Free pointer:'),html.indexOf('function releaseStick'));
-let listeners={},turns=[],placed=0,removed=0,touchFixture=false,dragState={started:true,finished:false,show:false,mouseDrag:null},canvasFixture={addEventListener:(n,f)=>listeners[n]=f,classList:{add(){},remove(){}},setPointerCapture(){}},docFixture={pointerLockElement:null,querySelectorAll:()=>[]};
-vm.runInNewContext(dragCode,{helpOpen:()=>false,audioPanelOpen:()=>false,cv:canvasFixture,state:dragState,document:docFixture,explorationOver:()=>false,encounterBlocked:()=>false,initSound(){},touchMode:()=>touchFixture,mouse:(x,y)=>turns.push([x,y]),makeBlock:()=>placed++,removeBlock:()=>removed++,selectMat(){},$:()=>({}),lock(){}});
+let listeners={},turns=[],placed=0,removed=0,touchFixture=false,dragState={started:true,finished:false,show:false,mouseDrag:null,lookWanted:true},canvasFixture={addEventListener:(n,f)=>listeners[n]=f,classList:{add(){},remove(){}},setPointerCapture(){}},docFixture={pointerLockElement:null,querySelectorAll:()=>[]};
+vm.runInNewContext(dragCode,{helpOpen:()=>false,audioPanelOpen:()=>false,cv:canvasFixture,state:dragState,document:docFixture,explorationOver:()=>false,encounterBlocked:()=>false,initSound(){},touchMode:()=>touchFixture,lookCanTurn:()=>true,toggleLook(){},clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),mouse:(x,y)=>turns.push([x,y]),makeBlock:()=>placed++,removeBlock:()=>removed++,selectMat(){},$:()=>({}),lock(){}});
 const mouseEvent=(x,y,button=0,buttons=1,pointerType='mouse')=>({pointerId:1,clientX:x,clientY:y,button,buttons,pointerType,preventDefault(){}});
 listeners.pointermove(mouseEvent(100,100,0,0));ok(turns.length===0,'hover does not change view');
 listeners.pointerdown(mouseEvent(100,100));listeners.pointermove(mouseEvent(150,120));listeners.pointerup(mouseEvent(150,120,0,0));ok(turns.length===1&&placed===0,'drag turns view without placing');
-listeners.pointermove(mouseEvent(15,10,0,0));ok(turns.length===1,'reposition at edge does not change view');
+dragState.lookWanted=false;listeners.pointermove(mouseEvent(15,10,0,0));ok(turns.length===1,'released pointer does not change view');dragState.lookWanted=true;listeners.pointermove(mouseEvent(15,10,0,0));
 listeners.pointerdown(mouseEvent(15,10));listeners.pointermove(mouseEvent(65,10));listeners.pointerup(mouseEvent(65,10,0,0));ok(turns.length===2,'second drag continues direction');
 listeners.pointerdown(mouseEvent(40,40));listeners.pointerup(mouseEvent(40,40,0,0));ok(placed===1,'stationary left click places');
 listeners.pointerdown(mouseEvent(40,40,2,2));listeners.pointerup(mouseEvent(40,40,2,0));ok(removed===1,'stationary right click removes');
